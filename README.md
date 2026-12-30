@@ -110,4 +110,4 @@ See [docs/en/benchmarks.md](docs/en/benchmarks.md) for methodology, marginal out
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+MIT License (see [LICENSE](LICENSE)).

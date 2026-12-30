@@ -123,16 +123,16 @@ Optional key-value mapping from folder slugs or course names to canonical topic/
 | `tags` | `tag` | Space/comma-separated or YAML list of hierarchical tags (`a/b`). |
 | `aliases` | `alias` | Additional wikilink lookup targets and HTML redirect stubs. |
 | `permalink` | `slug` | Custom URL redirect pointing to the note. |
-| `draft` | — | When `true`, excludes the note from published output and graph. |
-| `publish` | — | When `false`, excludes the note even if `draft` is unset. |
+| `draft` | - | When `true`, excludes the note from published output and graph. |
+| `publish` | - | When `false`, excludes the note even if `draft` is unset. |
 | `created` | `date`, `tarih` | Normalized to `YYYY-MM-DD` (accepts `YYYY-MM-DD`, `YYYY/MM/DD`, `DD.MM.YYYY`). |
 | `updated` | `modified`, `lastmod` | Normalized to `YYYY-MM-DD`. |
-| `is_concept` | — | Grants a ranking boost in search when the query matches the title. |
+| `is_concept` | - | Grants a ranking boost in search when the query matches the title. |
 | `cssclasses` | `cssclass` | Custom CSS classes attached to the rendered article container. |
 | `interactive` | `etkilesim` | Enables interactive lexicon page marker when `true`/`evet`/`1`. |
-| `audio` | — | Optional audio asset reference attached to the note header. |
-| `prerequisites` | — | List of prerequisite note links or identifiers. |
-| `recommended_order` | — | Numeric ordering hint for structured study sequences. |
+| `audio` | - | Optional audio asset reference attached to the note header. |
+| `prerequisites` | - | List of prerequisite note links or identifiers. |
+| `recommended_order` | - | Numeric ordering hint for structured study sequences. |
 
 ## CLI Overrides
 

@@ -55,7 +55,7 @@ Measured on a 12-thread Linux workstation (`nice -n 15`, median of 3 cold runs, 
 | Metric | Noesis (`noesis` CLI) | Quartz (Node.js + `node_modules`) |
 | :--- | :--- | :--- |
 | Runtime dependencies | None (single native binary) | Node.js runtime + npm packages |
-| Disk footprint | **6.78 MiB** (`7,106,808` bytes) | 339.77 MiB (`356,270,424` bytes `node_modules`, excl. Node runtime) — **50.1x** larger |
+| Disk footprint | **6.78 MiB** (`7,106,808` bytes) | 339.77 MiB (`356,270,424` bytes `node_modules`, excl. Node runtime), **50.1x** larger |
 | Signed offline bundle (`.noesis`) | Built-in (`Ed25519` + `SHA-256`) | Not supported |
 | Native mobile embeddability | Pure-Rust core/bundle/quiz crates | Not applicable |
 

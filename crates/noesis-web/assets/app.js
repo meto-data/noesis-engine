@@ -86,6 +86,9 @@ function fastTrAscii(s) {
 }
 const trLower = fastTrLower;
 const trAscii = fastTrAscii;
+function safeDecode(s) {
+  try { return decodeURIComponent(s || ""); } catch { return String(s || ""); }
+}
 function slugUrl(slug) {
   const clean = (slug || "").replace(/^\/+/, "");
   if (!clean || clean === "index") return (basePath || "") + "/";
@@ -207,6 +210,8 @@ let navHistorySeq = 0;
 let activeNavToken = 0;
 let scrollMapCache = null;
 let scrollMapDirty = false;
+let scrollSaveTimer = 0;
+let activeScrollRestoreCleanup = null;
 function getScrollMap() {
   if (!scrollMapCache) {
     try { scrollMapCache = JSON.parse(sessionStorage.getItem(SCROLL_STORE_KEY) || "{}"); } catch { scrollMapCache = {}; }
@@ -218,20 +223,145 @@ function flushScrollMap() {
   scrollMapDirty = false;
   try { sessionStorage.setItem(SCROLL_STORE_KEY, JSON.stringify(scrollMapCache)); } catch {}
 }
-function saveScrollForKey(key, y) {
+function instantScrollTo(y) {
+  const root = document.documentElement;
+  const prev = root.style.scrollBehavior;
+  root.style.scrollBehavior = "auto";
+  window.scrollTo(0, Math.max(0, Math.round(y)));
+  if (prev) root.style.scrollBehavior = prev;
+  else root.style.removeProperty("scroll-behavior");
+}
+function getArticleAnchorPath(node) {
+  const article = document.querySelector("#quartz-body article.popover-hint");
+  if (!article || !node || !article.contains(node) || node === article) return null;
+  const path = [];
+  let cur = node;
+  while (cur && cur !== article) {
+    const parent = cur.parentElement;
+    if (!parent) return null;
+    let idx = 0;
+    let sib = cur.previousElementSibling;
+    while (sib) { idx++; sib = sib.previousElementSibling; }
+    path.push(idx);
+    cur = parent;
+  }
+  path.reverse();
+  return path.length ? path : null;
+}
+function resolveArticleAnchorPath(path) {
+  if (!Array.isArray(path) || !path.length) return null;
+  let cur = document.querySelector("#quartz-body article.popover-hint");
+  for (let i = 0; i < path.length && cur; i++) {
+    cur = cur.children[path[i]] || null;
+  }
+  return cur;
+}
+function captureScrollAnchor(preferredEl = null) {
+  const y = Math.max(0, Math.round(window.scrollY));
+  if (y <= 4) return { y: 0, anchorPath: null, anchorTop: 0 };
+  const article = document.querySelector("#quartz-body article.popover-hint");
+  let target = null;
+  if (preferredEl && article && article.contains(preferredEl)) {
+    const r = preferredEl.getBoundingClientRect();
+    if (r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
+      target = preferredEl.closest("p, li, blockquote, pre, tr, h1, h2, h3, h4, h5, h6, div") || preferredEl;
+      if (!article.contains(target)) target = preferredEl;
+    }
+  }
+  if (!target && article) {
+    const blocks = article.querySelectorAll("h1, h2, h3, h4, p, li, blockquote, table, .callout, .code-figure, .mermaid-wrap");
+    for (let i = 0; i < blocks.length; i++) {
+      const r = blocks[i].getBoundingClientRect();
+      if (r.bottom > 16 && r.top >= -40 && r.top < window.innerHeight * 0.65) {
+        target = blocks[i];
+        break;
+      }
+    }
+  }
+  if (target) {
+    const anchorPath = getArticleAnchorPath(target);
+    if (anchorPath) {
+      return { y, anchorPath, anchorTop: Math.round(target.getBoundingClientRect().top) };
+    }
+  }
+  return { y, anchorPath: null, anchorTop: 0 };
+}
+function saveScrollForKey(key, snapshotOrY, flushNow = false) {
   if (key == null) return;
+  const entry = typeof snapshotOrY === "number"
+    ? { y: Math.max(0, Math.round(snapshotOrY)), anchorPath: null, anchorTop: 0 }
+    : {
+      y: Math.max(0, Math.round(snapshotOrY?.y || 0)),
+      anchorPath: Array.isArray(snapshotOrY?.anchorPath) ? snapshotOrY.anchorPath : null,
+      anchorTop: Math.round(snapshotOrY?.anchorTop || 0),
+    };
   const map = getScrollMap();
-  map[String(key)] = Math.max(0, Math.round(y));
+  map[String(key)] = entry;
   const keys = Object.keys(map);
   if (keys.length > 80) {
     for (const k of keys.slice(0, keys.length - 80)) delete map[k];
   }
   scrollMapDirty = true;
+  if (flushNow) flushScrollMap();
 }
 function getScrollForKey(key) {
   if (key == null) return null;
   const val = getScrollMap()[String(key)];
-  return typeof val === "number" ? val : null;
+  if (typeof val === "number") return { y: val, anchorPath: null, anchorTop: 0 };
+  if (val && typeof val.y === "number") return val;
+  return null;
+}
+function cancelScrollRestore() {
+  if (activeScrollRestoreCleanup) {
+    activeScrollRestoreCleanup();
+    activeScrollRestoreCleanup = null;
+  }
+}
+function restoreScrollPosition(saved, navToken, mermaidPromiseOpt = null) {
+  cancelScrollRestore();
+  if (!saved) return;
+  const root = document.documentElement;
+  let cancelled = false;
+  const timers = [];
+  const abortEvents = ["wheel", "touchstart", "pointerdown", "keydown"];
+  const onAbort = () => cancelScrollRestore();
+  const cleanup = () => {
+    if (cancelled) return;
+    cancelled = true;
+    for (const id of timers) clearTimeout(id);
+    timers.length = 0;
+    for (const ev of abortEvents) window.removeEventListener(ev, onAbort, true);
+    root.classList.remove("noesis-restoring-scroll");
+    if (activeScrollRestoreCleanup === cleanup) activeScrollRestoreCleanup = null;
+  };
+  activeScrollRestoreCleanup = cleanup;
+  root.classList.add("noesis-restoring-scroll");
+  for (const ev of abortEvents) window.addEventListener(ev, onAbort, { capture: true, passive: true, once: true });
+  const applyTarget = () => {
+    if (cancelled || navToken !== activeNavToken) return;
+    let targetY = saved.y;
+    if (saved.anchorPath) {
+      const el = resolveArticleAnchorPath(saved.anchorPath);
+      if (el) {
+        targetY = el.getBoundingClientRect().top + window.scrollY - (saved.anchorTop || 0);
+      }
+    }
+    instantScrollTo(targetY);
+  };
+  applyTarget();
+  requestAnimationFrame(applyTarget);
+  timers.push(setTimeout(applyTarget, 120));
+  timers.push(setTimeout(applyTarget, 360));
+  timers.push(setTimeout(applyTarget, 650));
+  timers.push(setTimeout(cleanup, 1200));
+  if (document.fonts && typeof document.fonts.ready?.then === "function") {
+    document.fonts.ready.then(() => { if (!cancelled && navToken === activeNavToken) applyTarget(); });
+  }
+  if (mermaidPromiseOpt && typeof mermaidPromiseOpt.then === "function") {
+    mermaidPromiseOpt.then(() => {
+      if (!cancelled && navToken === activeNavToken) requestAnimationFrame(applyTarget);
+    });
+  }
 }
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 if (!history.state || typeof history.state.navKey !== "number") {
@@ -239,28 +369,51 @@ if (!history.state || typeof history.state.navKey !== "number") {
 }
 let currentNavKey = history.state.navKey;
 navHistorySeq = Math.max(navHistorySeq, currentNavKey);
+window.addEventListener("scroll", () => {
+  if (activeScrollRestoreCleanup) return;
+  clearTimeout(scrollSaveTimer);
+  scrollSaveTimer = setTimeout(() => {
+    const snap = captureScrollAnchor();
+    saveScrollForKey(currentNavKey, snap, false);
+    try { sessionStorage.setItem("noesis-scroll:" + location.pathname, JSON.stringify({ y: snap.y, t: Date.now() })); } catch {}
+  }, 140);
+}, { passive: true });
 
-async function spaNavigate(url, isPop = false) {
+async function spaNavigate(url, isPop = false, clickedAnchor = null) {
   const target = new URL(url, location.href);
   if (target.origin !== location.origin || target.pathname.startsWith(`${basePath}/static/`)) {
     location.assign(target.href);
     return;
   }
-  if (target.pathname === location.pathname && target.hash) {
-    if (!isPop) {
-      saveScrollForKey(currentNavKey, window.scrollY);
-      const nextKey = ++navHistorySeq;
-      history.pushState({ navKey: nextKey }, "", target.href);
-      currentNavKey = nextKey;
-    } else if (typeof history.state?.navKey === "number") {
-      saveScrollForKey(currentNavKey, window.scrollY);
-      currentNavKey = history.state.navKey;
+  if (target.pathname === location.pathname) {
+    if (target.hash) {
+      cancelScrollRestore();
+      if (!isPop) {
+        saveScrollForKey(currentNavKey, captureScrollAnchor(clickedAnchor), true);
+        const nextKey = ++navHistorySeq;
+        history.pushState({ navKey: nextKey }, "", target.href);
+        currentNavKey = nextKey;
+      } else if (typeof history.state?.navKey === "number") {
+        saveScrollForKey(currentNavKey, captureScrollAnchor(), true);
+        currentNavKey = history.state.navKey;
+      }
+      scrollToHash(target.hash);
+      return;
     }
-    scrollToHash(target.hash);
-    return;
+    if (isPop) {
+      const navToken = ++activeNavToken;
+      saveScrollForKey(currentNavKey, captureScrollAnchor(), true);
+      if (typeof history.state?.navKey === "number") currentNavKey = history.state.navKey;
+      const saved = getScrollForKey(currentNavKey);
+      if (saved) restoreScrollPosition(saved, navToken);
+      else instantScrollTo(0);
+      return;
+    }
   }
   const navToken = ++activeNavToken;
-  saveScrollForKey(currentNavKey, window.scrollY);
+  cancelScrollRestore();
+  saveScrollForKey(currentNavKey, captureScrollAnchor(clickedAnchor), true);
+  try { sessionStorage.setItem("noesis-scroll:" + location.pathname, JSON.stringify({ y: Math.max(0, Math.round(window.scrollY)), t: Date.now() })); } catch {}
   const bar = document.querySelector(".navigation-progress");
   if (bar) { bar.style.opacity = "1"; bar.style.width = "65%"; }
   const doc = await fetchPageDoc(target.href);
@@ -280,6 +433,8 @@ async function spaNavigate(url, isPop = false) {
   closeMobileDrawer();
   const oldLocalCanvas = document.getElementById("local-graph-canvas");
   if (oldLocalCanvas) graphControllers.get(oldLocalCanvas)?.stop();
+  const restoreCandidate = isPop && typeof history.state?.navKey === "number" ? getScrollForKey(history.state.navKey) : null;
+  if (restoreCandidate) document.documentElement.classList.add("noesis-restoring-scroll");
   curMain.replaceWith(document.importNode(newMain, true));
   if (newRight && curRight) curRight.replaceWith(document.importNode(newRight, true));
   document.title = doc.title;
@@ -296,17 +451,16 @@ async function spaNavigate(url, isPop = false) {
   }
   markVisited(document.body.dataset.slug);
   updateExplorerActive();
-  hydratePage();
-  const restoreY = isPop ? getScrollForKey(currentNavKey) : null;
-  if (restoreY !== null) {
-    requestAnimationFrame(() => {
-      window.scrollTo({ top: restoreY, behavior: "instant" });
-      setTimeout(() => window.scrollTo({ top: restoreY, behavior: "instant" }), 120);
-    });
+  const mermaidTask = hydratePage();
+  const restoreEntry = isPop ? getScrollForKey(currentNavKey) : null;
+  if (restoreEntry !== null) {
+    restoreScrollPosition(restoreEntry, navToken, mermaidTask);
   } else if (target.hash) {
+    document.documentElement.classList.remove("noesis-restoring-scroll");
     scrollToHash(target.hash);
   } else {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    document.documentElement.classList.remove("noesis-restoring-scroll");
+    instantScrollTo(0);
   }
   if (bar) { bar.style.width = "100%"; setTimeout(() => { bar.style.opacity = "0"; bar.style.width = "0"; }, 180); }
 }
@@ -314,7 +468,7 @@ window.spaNavigate = spaNavigate;
 
 function scrollToHash(hash) {
   if (!hash || hash === "#") return;
-  const raw = decodeURIComponent(hash.slice(1));
+  const raw = safeDecode(hash.slice(1));
   const clean = raw.replace(/\u0307/g, "");
   const el = document.getElementById(clean) || document.getElementById(raw) || document.querySelector(`[data-legacy-id="${CSS.escape(raw)}"]`);
   if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -371,7 +525,7 @@ document.addEventListener("click", e => {
   const a = e.target?.closest?.("a.internal");
   if (!a || a.dataset.routerIgnore === "true" || a.target === "_blank") return;
   e.preventDefault();
-  spaNavigate(a.href);
+  spaNavigate(a.href, false, a);
 });
 window.addEventListener("popstate", () => spaNavigate(location.href, true));
 
@@ -382,11 +536,22 @@ let closeTimer = null;
 let nestedCloseTimer = null;
 let popoverSeq = 0;
 let nestedPopoverSeq = 0;
-const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+let activePopoverAnchor = null;
+let pendingPopoverAnchor = null;
+let activePopoverHref = "";
+let activeNestedAnchor = null;
+const canHover = window.matchMedia("(any-hover: hover)");
+
+function isEligiblePopoverAnchor(a) {
+  if (!a || a.dataset.noPopover === "true" || a.classList.contains("broken") || a.dataset.routerIgnore === "true") return false;
+  if (a.closest("#explorer-nav, .left.sidebar, .breadcrumb-container, .page-title, .mobile-topbar, .module-banner, .popover-footer, .folder-summary, .section-ul")) return false;
+  return true;
+}
 
 function hideNestedPopover() {
   nestedPopoverSeq++;
   clearTimeout(nestedCloseTimer);
+  activeNestedAnchor = null;
   if (nestedPopoverEl) {
     nestedPopoverEl.hidden = true;
     nestedPopoverEl.remove();
@@ -398,6 +563,10 @@ function hidePopover() {
   popoverSeq++;
   clearTimeout(hoverTimer);
   clearTimeout(closeTimer);
+  activePopoverAnchor = null;
+  pendingPopoverAnchor = null;
+  activePopoverHref = "";
+  hoveredPopoverInnerLink = null;
   hideNestedPopover();
   if (popoverEl) popoverEl.hidden = true;
 }
@@ -430,15 +599,18 @@ function positionPopupEl(el, rect, preferSideOf) {
   el.style.top = `${Math.round(top)}px`;
 }
 
-async function populatePopoverCard(el, href, anchorRect, preferSideOf, token) {
+async function populatePopoverCard(el, anchor, fallbackRect, preferSideOf, token) {
   const isNested = Boolean(preferSideOf);
+  const href = anchor?.href || "";
+  if (!href) return;
   const u = new URL(href, location.href);
   if (u.origin !== location.origin) return;
   const doc = await fetchPageDoc(u.href);
   if (!doc) return;
   if (isNested ? (token !== nestedPopoverSeq || !el.isConnected) : token !== popoverSeq) return;
-  const sliced = sliceSectionFromDoc(doc, u.hash);
+  const sliced = sliceSectionFromDoc(doc, u.hash) || sliceSectionFromDoc(doc, "");
   if (!sliced) return;
+  const anchorRect = anchor?.isConnected ? anchor.getBoundingClientRect() : fallbackRect;
   el.innerHTML = "";
   const head = document.createElement("div");
   head.className = "popover-head";
@@ -473,55 +645,67 @@ async function populatePopoverCard(el, href, anchorRect, preferSideOf, token) {
   if (docHasMath && typeof window.renderMathInElement === "function") renderMathIn(el);
   el.scrollTop = 0;
   el.hidden = false;
+  if (!isNested) activePopoverHref = u.href;
   positionPopupEl(el, anchorRect, preferSideOf);
   if (docHasMath && typeof window.renderMathInElement !== "function") {
     ensureKaTeX().then(ok => {
-      if (ok && el.isConnected) {
+      if (ok && el.isConnected && !el.hidden) {
         renderMathIn(el);
-        if (!el.hidden) positionPopupEl(el, anchorRect, preferSideOf);
+        const r = anchor?.isConnected ? anchor.getBoundingClientRect() : anchorRect;
+        positionPopupEl(el, r, preferSideOf);
       }
     });
   }
   if (docHasMermaid) {
     hydrateMermaid(el)?.then?.(() => {
-      if (!el.hidden && el.isConnected) positionPopupEl(el, anchorRect, preferSideOf);
+      if (!el.hidden && el.isConnected) {
+        const r = anchor?.isConnected ? anchor.getBoundingClientRect() : anchorRect;
+        positionPopupEl(el, r, preferSideOf);
+      }
     });
   }
 }
 
 async function openPopover(anchor) {
-  if (!popoverEl || !canHover.matches) return;
+  if (!popoverEl || !anchor?.isConnected) return;
   const insidePrimary = !!anchor.closest("#noesis-popover");
   const rect = anchor.getBoundingClientRect();
   if (insidePrimary) {
+    if (activeNestedAnchor === anchor && nestedPopoverEl && !nestedPopoverEl.hidden) return;
     hideNestedPopover();
+    activeNestedAnchor = anchor;
     const nToken = ++nestedPopoverSeq;
     nestedPopoverEl = document.createElement("div");
     nestedPopoverEl.className = "popover is-nested-popover";
     nestedPopoverEl.setAttribute("role", "tooltip");
     nestedPopoverEl.hidden = true;
-    nestedPopoverEl.addEventListener("pointerenter", () => { clearTimeout(closeTimer); clearTimeout(nestedCloseTimer); });
-    nestedPopoverEl.addEventListener("pointerleave", () => {
+    nestedPopoverEl.addEventListener("pointerover", () => { clearTimeout(closeTimer); clearTimeout(nestedCloseTimer); });
+    nestedPopoverEl.addEventListener("pointerout", ev => {
+      if (ev.relatedTarget && nestedPopoverEl?.contains(ev.relatedTarget)) return;
+      clearTimeout(nestedCloseTimer);
       nestedCloseTimer = setTimeout(() => {
         if (!nestedPopoverEl?.matches(":hover")) hideNestedPopover();
-        if (!popoverEl?.matches(":hover")) hidePopover();
-      }, 220);
+        if (!popoverEl?.matches(":hover") && !activePopoverAnchor?.matches?.(":hover")) hidePopover();
+      }, 240);
     });
     document.body.appendChild(nestedPopoverEl);
-    await populatePopoverCard(nestedPopoverEl, anchor.href, rect, popoverEl, nToken);
+    await populatePopoverCard(nestedPopoverEl, anchor, rect, popoverEl, nToken);
   } else {
+    if (activePopoverAnchor === anchor && activePopoverHref === anchor.href && !popoverEl.hidden) return;
     hideNestedPopover();
+    activePopoverAnchor = anchor;
     const pToken = ++popoverSeq;
-    await populatePopoverCard(popoverEl, anchor.href, rect, null, pToken);
+    await populatePopoverCard(popoverEl, anchor, rect, null, pToken);
   }
 }
 
 let hoveredPopoverInnerLink = null;
-document.addEventListener("pointerenter", e => {
-  if (!canHover.matches) return;
+document.addEventListener("pointerover", e => {
+  if (e.pointerType === "touch") return;
+  if (!canHover.matches && e.pointerType !== "mouse") return;
   const a = e.target?.closest?.("a.internal");
-  if (!a || a.dataset.noPopover === "true" || a.classList.contains("broken") || a.dataset.routerIgnore === "true") return;
-  if (a.closest("#explorer-nav, .left.sidebar, .breadcrumb-container, .page-title, .mobile-topbar, .module-banner, .popover-footer, .folder-summary, .section-ul")) return;
+  if (!isEligiblePopoverAnchor(a)) return;
+  if (e.relatedTarget && a.contains(e.relatedTarget)) return;
   const insidePop = !!a.closest(".popover");
   if (insidePop && !a.closest(".is-nested-popover")) {
     hoveredPopoverInnerLink = a;
@@ -530,22 +714,33 @@ document.addEventListener("pointerenter", e => {
   if (insidePop && a.closest(".is-nested-popover")) return;
   clearTimeout(closeTimer);
   clearTimeout(nestedCloseTimer);
+  if (!insidePop && activePopoverAnchor === a && activePopoverHref === a.href && popoverEl && !popoverEl.hidden) return;
   clearTimeout(hoverTimer);
-  const delay = insidePop ? 90 : 90;
-  hoverTimer = setTimeout(() => openPopover(a), delay);
-}, true);
+  pendingPopoverAnchor = a;
+  hoverTimer = setTimeout(() => {
+    if (pendingPopoverAnchor === a) pendingPopoverAnchor = null;
+    openPopover(a);
+  }, 85);
+});
 
-document.addEventListener("pointerleave", e => {
+document.addEventListener("pointerout", e => {
+  if (e.pointerType === "touch") return;
   const a = e.target?.closest?.("a.internal");
   if (!a) return;
+  if (e.relatedTarget && a.contains(e.relatedTarget)) return;
   if (a === hoveredPopoverInnerLink) hoveredPopoverInnerLink = null;
-  clearTimeout(hoverTimer);
+  if (a === pendingPopoverAnchor || a === activePopoverAnchor || !activePopoverAnchor) {
+    clearTimeout(hoverTimer);
+    if (a === pendingPopoverAnchor) pendingPopoverAnchor = null;
+  }
+  clearTimeout(closeTimer);
   closeTimer = setTimeout(() => {
     const onPrimary = popoverEl?.matches(":hover");
     const onNested = nestedPopoverEl?.matches(":hover");
-    if (!onPrimary && !onNested) hidePopover();
-  }, 220);
-}, true);
+    const onAnchor = activePopoverAnchor?.isConnected && activePopoverAnchor.matches(":hover");
+    if (!onPrimary && !onNested && !onAnchor) hidePopover();
+  }, 240);
+});
 
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (nestedPopoverEl || (popoverEl && !popoverEl.hidden))) {
@@ -566,11 +761,14 @@ document.addEventListener("keydown", e => {
 });
 
 if (popoverEl) {
-  popoverEl.addEventListener("pointerenter", () => { clearTimeout(closeTimer); clearTimeout(nestedCloseTimer); });
-  popoverEl.addEventListener("pointerleave", () => {
+  popoverEl.addEventListener("pointerover", () => { clearTimeout(closeTimer); clearTimeout(nestedCloseTimer); });
+  popoverEl.addEventListener("pointerout", e => {
+    if (e.relatedTarget && popoverEl.contains(e.relatedTarget)) return;
+    clearTimeout(closeTimer);
     closeTimer = setTimeout(() => {
-      if (!nestedPopoverEl?.matches(":hover") && !popoverEl?.matches(":hover")) hidePopover();
-    }, 220);
+      const onAnchor = activePopoverAnchor?.isConnected && activePopoverAnchor.matches(":hover");
+      if (!nestedPopoverEl?.matches(":hover") && !popoverEl?.matches(":hover") && !onAnchor) hidePopover();
+    }, 240);
   });
 }
 
@@ -593,11 +791,20 @@ function sliceSectionFromDoc(doc, hash) {
     }
     return { frag, label: "Önizleme" };
   }
-  const rawId = decodeURIComponent(hash.replace(/^#/, ""));
+  const rawId = safeDecode(hash.replace(/^#/, ""));
   const cleanId = rawId.replace(/\u0307/g, "");
-  const target = article.querySelector(`[id="${CSS.escape(cleanId)}"]`)
+  let target = article.querySelector(`[id="${CSS.escape(cleanId)}"]`)
     || article.querySelector(`[id="${CSS.escape(rawId)}"]`)
     || article.querySelector(`[data-legacy-id="${CSS.escape(rawId)}"]`);
+  if (!target) {
+    const norm = fastTrLower(rawId.normalize("NFC"));
+    const candidates = article.querySelectorAll("[id], [data-legacy-id]");
+    for (let i = 0; i < candidates.length; i++) {
+      const cid = fastTrLower((candidates[i].id || "").normalize("NFC"));
+      const lid = fastTrLower((candidates[i].dataset.legacyId || "").normalize("NFC"));
+      if (cid === norm || lid === norm) { target = candidates[i]; break; }
+    }
+  }
   if (!target) return null;
   const hMatch = target.tagName.match(/^H([1-6])$/);
   if (hMatch) {
@@ -1152,8 +1359,16 @@ function classifyGraphSlug(slug) {
   return { idx: GRAPH_CATEGORY_PALETTE.length, key: "other", label: "Diğer", color: GRAPH_OTHER_COLOR };
 }
 
+function normalizeGraphSlug(raw) {
+  let s = safeDecode(raw || "").normalize("NFC").replace(/\\/g, "/");
+  if (basePath && s.startsWith(basePath + "/")) s = s.slice(basePath.length + 1);
+  s = s.replace(/^\/+|\/+$/g, "");
+  if (!s || s === "index") return "index";
+  return s.replace(/\/index$/, "");
+}
+
 function getDefaultGlobalGraphScope() {
-  const slugNow = (document.body.dataset.slug || "").replace(/\/index$/, "");
+  const slugNow = normalizeGraphSlug(document.body.dataset.slug || "");
   return slugNow && slugNow !== "index" ? "__current_folder__" : "all";
 }
 
@@ -1222,8 +1437,10 @@ function getGraphModel() {
       };
       nodesMeta[i] = meta;
       bySlug.set(slug, meta);
+      bySlug.set(normalizeGraphSlug(slug), meta);
       bySimple.set(simple, meta);
       bySimple.set(slug, meta);
+      bySimple.set(normalizeGraphSlug(slug), meta);
       catCounts.set(cat.key, (catCounts.get(cat.key) || 0) + 1);
     }
     const seen = new Set();
@@ -1232,7 +1449,8 @@ function getGraphModel() {
       const links = entries[i].links;
       if (!links || !links.length) continue;
       for (let k = 0; k < links.length; k++) {
-        const target = bySimple.get(links[k]);
+        const rawLink = links[k];
+        const target = bySimple.get(rawLink) || bySimple.get(normalizeGraphSlug(rawLink));
         if (!target || target.id === i) continue;
         const u = i < target.id ? i : target.id;
         const v = i < target.id ? target.id : i;
@@ -1327,6 +1545,7 @@ function renderForceGraph(canvas, mode, scopeOverride = null) {
     if (!totalCount) return;
 
     const rawCurSlug = document.body.dataset.slug || "";
+    const normCurSlug = normalizeGraphSlug(rawCurSlug);
     const curSlug = rawCurSlug.replace(/\/index$/, "");
     const effectiveScope = mode === "global" ? (scopeOverride || "all") : "local";
     if (mode === "global") {
@@ -1337,7 +1556,7 @@ function renderForceGraph(canvas, mode, scopeOverride = null) {
 
     const activeSet = new Set();
     let folderRoot = null;
-    const rootMeta = bySimple.get(curSlug) || bySlug.get(rawCurSlug) || bySimple.get(rawCurSlug) || null;
+    const rootMeta = bySimple.get(curSlug) || bySlug.get(rawCurSlug) || bySimple.get(rawCurSlug) || bySimple.get(normCurSlug) || null;
     if (mode === "local") {
       if (rootMeta && !rootMeta.isIndex) {
         activeSet.add(rootMeta.id);
@@ -1379,6 +1598,11 @@ function renderForceGraph(canvas, mode, scopeOverride = null) {
         for (let i = 0; i < totalCount; i++) {
           const m = nodesMeta[i];
           if (!m.isIndex && (!prefix || m.slug.startsWith(prefix))) activeSet.add(i);
+        }
+        if (rootMeta) {
+          activeSet.add(rootMeta.id);
+          const nb = rootMeta.neighbors;
+          for (let i = 0; i < nb.length; i++) activeSet.add(nb[i]);
         }
       } else {
         for (let i = 0; i < totalCount; i++) {
@@ -1846,6 +2070,20 @@ function renderForceGraph(canvas, mode, scopeOverride = null) {
         ctx.lineWidth = invScale;
         ctx.stroke();
 
+        if (!hasFocus && mode === "global" && curIdx !== -1 && effectiveScope === "__current_folder__") {
+          ctx.beginPath();
+          for (let e = 0; e < edges.length; e += 2) {
+            const a = edges[e];
+            const b = edges[e + 1];
+            if (a !== curIdx && b !== curIdx) continue;
+            ctx.moveTo(xs[a], ys[a]);
+            ctx.lineTo(xs[b], ys[b]);
+          }
+          ctx.strokeStyle = colAccent;
+          ctx.globalAlpha = 0.48;
+          ctx.lineWidth = 1.4 * invScale;
+          ctx.stroke();
+        }
         if (hasFocus) {
           ctx.beginPath();
           for (let e = 0; e < edges.length; e += 2) {
@@ -1990,6 +2228,9 @@ function renderForceGraph(canvas, mode, scopeOverride = null) {
       if (!panMinimalLabels) {
         if (hasFocus) {
           const nb = localAdj[focusIdx];
+          for (let i = 0; i < nb.length && cand.length < maxLabels; i++) pushCand(nb[i]);
+        } else if (mode === "global" && curIdx !== -1 && effectiveScope === "__current_folder__") {
+          const nb = localAdj[curIdx];
           for (let i = 0; i < nb.length && cand.length < maxLabels; i++) pushCand(nb[i]);
         }
         for (let i = 0; i < n && cand.length < maxLabels; i++) {
@@ -2289,6 +2530,19 @@ const FONTS = [
   "Poppins", "Lato", "Roboto", "Open Sans", "Quicksand", "Montserrat",
   "Merriweather", "Atkinson Hyperlegible",
 ];
+const EXTRA_OFFLINE_KEYS = [
+  "system-sans", "liberation-sans", "dejavu-sans", "bookerly",
+  "noto-serif", "liberation-serif", "dejavu-serif", "jetbrains-mono",
+];
+const FONT_OPTIONS = [
+  ...FONTS.map(name => ({ value: name, label: name })),
+  ...EXTRA_OFFLINE_KEYS.map(key => ({ value: key, label: OFFLINE_FONT_LABELS[key] || key })),
+];
+const FONT_SCOPES = [
+  { scope: "center", key: "noesis-font-size", cssVar: "--base-font-size", min: 13, max: 22, def: 16, label: "Orta Alan (Notlar)", inputId: "set-size", badgeId: "typo-size-badge", decId: "font-dec", incId: "font-inc" },
+  { scope: "left", key: "noesis-left-font-size", cssVar: "--left-font-size", min: 11, max: 19, def: 14, label: "Sol Panel (Gezgin)", inputId: "set-left-size", badgeId: "typo-left-size-badge", decId: "left-font-dec", incId: "left-font-inc" },
+  { scope: "right", key: "noesis-right-font-size", cssVar: "--right-font-size", min: 11, max: 19, def: 13, label: "Sağ Panel (Grafik & İçindekiler)", inputId: "set-right-size", badgeId: "typo-right-size-badge", decId: "right-font-dec", incId: "right-font-inc" },
+];
 
 let themeSwitchRaf = 0;
 let themeMermaidTimer = 0;
@@ -2323,19 +2577,64 @@ function updateRangeFill(rangeEl) {
   rangeEl.style.background = `linear-gradient(90deg, var(--navy-gloss) ${pct}%, var(--divider) ${pct}%)`;
 }
 
-function applyFontSize(px) {
-  const clamped = Math.min(22, Math.max(13, px));
+function applyScopedFontSize(scopeCfg, px) {
+  const numeric = Number.isFinite(px) ? px : scopeCfg.def;
+  const clamped = Math.min(scopeCfg.max, Math.max(scopeCfg.min, Math.round(numeric)));
   const v = `${clamped}px`;
-  localStorage.setItem("noesis-font-size", v);
-  document.documentElement.style.setProperty("--base-font-size", v);
-  const badge = document.getElementById("typo-size-badge");
+  localStorage.setItem(scopeCfg.key, v);
+  document.documentElement.style.setProperty(scopeCfg.cssVar, v);
+  const badge = document.getElementById(scopeCfg.badgeId);
   if (badge) badge.textContent = `${clamped} pt`;
-  const slider = document.getElementById("set-size");
+  const slider = document.getElementById(scopeCfg.inputId);
   if (slider) {
     slider.value = String(clamped);
     updateRangeFill(slider);
   }
 }
+
+function applyFontSize(px) {
+  applyScopedFontSize(FONT_SCOPES[0], px);
+}
+
+function applyFontFamilyChoice(f) {
+  const badge = document.getElementById("typo-font-badge");
+  const lower = String(f || "").toLowerCase();
+  const offlineKey = Object.keys(OFFLINE_FONT_MAP).find(k => k.toLowerCase() === lower);
+  if (offlineKey) {
+    document.documentElement.style.setProperty("--font-sans", OFFLINE_FONT_MAP[offlineKey]);
+    if (badge) badge.textContent = OFFLINE_FONT_LABELS[offlineKey] || offlineKey;
+  } else {
+    const clean = f || "Plus Jakarta Sans";
+    document.documentElement.style.setProperty("--font-sans", `"${clean}", "Plus Jakarta Sans", sans-serif`);
+    if (badge) badge.textContent = clean;
+    if (clean !== "Plus Jakarta Sans") {
+      let link = document.getElementById("dynamic-google-font");
+      if (!link) { link = document.createElement("link"); link.id = "dynamic-google-font"; link.rel = "stylesheet"; document.head.appendChild(link); }
+      link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(clean)}:wght@400;500;600;700&display=swap`;
+    }
+  }
+}
+
+window.addEventListener("storage", e => {
+  if (!e.key) return;
+  const scopeCfg = FONT_SCOPES.find(s => s.key === e.key);
+  if (scopeCfg && e.newValue) {
+    const parsed = parseInt(e.newValue, 10);
+    if (Number.isFinite(parsed)) {
+      const clamped = Math.min(scopeCfg.max, Math.max(scopeCfg.min, parsed));
+      document.documentElement.style.setProperty(scopeCfg.cssVar, `${clamped}px`);
+      const badge = document.getElementById(scopeCfg.badgeId);
+      if (badge) badge.textContent = `${clamped} pt`;
+      const slider = document.getElementById(scopeCfg.inputId);
+      if (slider) { slider.value = String(clamped); updateRangeFill(slider); }
+    }
+  } else if (e.key === "noesis-font-family" && e.newValue) {
+    applyFontFamilyChoice(e.newValue);
+  } else if (e.key === "noesis-theme" && e.newValue) {
+    document.documentElement.setAttribute("saved-theme", e.newValue);
+    renderThemeCanvas();
+  }
+});
 
 let activePickerCleanup = null;
 function closeActivePicker() {
@@ -2438,7 +2737,7 @@ function renderGlobalGraphControls(canvas, model, activeScope) {
   const totalCount = model.totalCount;
   const options = [
     { value: "all", label: `Tüm Notlar (${totalCount})` },
-    { value: "__current_folder__", label: "Aktif Klasör" },
+    { value: "__current_folder__", label: "Aktif Klasör & Bağlantılar" },
     ...GRAPH_CATEGORY_PALETTE
       .filter(([key]) => counts.has(key))
       .map(([key, label]) => ({ value: key, label: `${label} (${counts.get(key)})` })),
@@ -2595,26 +2894,35 @@ function renderSettingsTab(tab) {
     syncLiquidSlider(grid, grid.querySelector(".theme-card.is-active"), { variantClass: "is-ring", instant: true });
   } else if (tab === "typo") {
     const curFont = localStorage.getItem("noesis-font-family") || "Plus Jakarta Sans";
-    const curSize = parseInt(localStorage.getItem("noesis-font-size") || "16", 10);
     const curLh = localStorage.getItem("noesis-line-height") || "1.7";
     const rawW = localStorage.getItem("noesis-content-width") || "balanced";
     const widthNorm = { "68ch": "narrow", narrow: "narrow", "78ch": "balanced", balanced: "balanced", "108ch": "wide", wide: "wide", "100%": "full", full: "full" };
     const curW = widthNorm[rawW] || "balanced";
     const widthShell = { narrow: "680px", balanced: "880px", wide: "1240px", full: "100%" };
-    const ticksHtml = "<span></span>".repeat(10);
+    const sizeSlidersHtml = FONT_SCOPES.map(sc => {
+      const parsed = parseInt(localStorage.getItem(sc.key) || String(sc.def), 10);
+      const val = Number.isFinite(parsed) ? Math.min(sc.max, Math.max(sc.min, parsed)) : sc.def;
+      const ticks = "<span></span>".repeat(sc.max - sc.min + 1);
+      return `
+        <div class="typo-group">
+          <div class="typo-group-head"><label class="typo-group-label" for="${sc.inputId}">${sc.label}</label><span id="${sc.badgeId}" class="typo-pill-badge">${val} pt</span></div>
+          <div class="typo-stepper">
+            <button type="button" class="typo-stepper-btn" id="${sc.decId}" aria-label="${sc.label} küçült">A−</button>
+            <div class="typo-range-wrap">
+              <div class="typo-range-ticks" aria-hidden="true">${ticks}</div>
+              <input id="${sc.inputId}" class="liquid-range" type="range" min="${sc.min}" max="${sc.max}" step="1" value="${val}">
+            </div>
+            <button type="button" class="typo-stepper-btn" id="${sc.incId}" aria-label="${sc.label} büyüt">A+</button>
+          </div>
+        </div>`;
+    }).join("");
     body.innerHTML = `
       <div class="typo-sheet-stack">
         <div class="typo-group">
-          <div class="typo-group-head"><label class="typo-group-label" for="set-size">Yazı Boyutu</label><span id="typo-size-badge" class="typo-pill-badge">${curSize} pt</span></div>
-          <div class="typo-stepper">
-            <button type="button" class="typo-stepper-btn" id="font-dec" aria-label="Yazı boyutunu küçült">A−</button>
-            <div class="typo-range-wrap">
-              <div class="typo-range-ticks" aria-hidden="true">${ticksHtml}</div>
-              <input id="set-size" class="liquid-range" type="range" min="13" max="22" step="1" value="${curSize}">
-            </div>
-            <button type="button" class="typo-stepper-btn" id="font-inc" aria-label="Yazı boyutunu büyüt">A+</button>
-          </div>
+          <div class="typo-group-head"><span class="typo-group-label">Yazı Tipi</span><span id="typo-font-badge" class="typo-pill-badge">${escapeHtmlStr(OFFLINE_FONT_LABELS[curFont] || curFont)}</span></div>
+          <div id="set-font-slot" class="cj-mm-picker-slot"></div>
         </div>
+        ${sizeSlidersHtml}
         <div class="typo-group">
           <div class="typo-group-head"><span class="typo-group-label">Satır Aralığı</span></div>
           <div class="lh-segment" role="group" aria-label="Satır Aralığı">
@@ -2632,48 +2940,34 @@ function renderSettingsTab(tab) {
             <button type="button" class="lh-btn width-btn${curW === "full" ? " is-active" : ""}" data-width="full">Tam</button>
           </div>
         </div>
-        <div class="typo-group">
-          <div class="typo-group-head"><span class="typo-group-label">Yazı Tipi</span><span id="typo-font-badge" class="typo-pill-badge">${escapeHtmlStr(OFFLINE_FONT_LABELS[curFont] || curFont)}</span></div>
-          <div id="set-font-slot" class="cj-mm-picker-slot"></div>
-        </div>
         <div class="typo-preview-card">
           <small>Canlı Önizleme</small>
           <p>Okunaklı tipografi, dengeli satır aralığı ve Türkçe karakter desteği (İ, ı, ğ, ş, ö, ü, ç) ile notlarınızı ferah biçimde okuyun.</p>
         </div>
       </div>`;
-    const slider = document.getElementById("set-size");
-    updateRangeFill(slider);
     const applySelectedFont = f => {
       localStorage.setItem("noesis-font-family", f);
-      const badge = document.getElementById("typo-font-badge");
-      if (OFFLINE_FONT_MAP[f]) {
-        document.documentElement.style.setProperty("--font-sans", OFFLINE_FONT_MAP[f]);
-        if (badge) badge.textContent = OFFLINE_FONT_LABELS[f] || f;
-      } else {
-        document.documentElement.style.setProperty("--font-sans", `"${f}", "Plus Jakarta Sans", sans-serif`);
-        if (badge) badge.textContent = f;
-        if (f !== "Plus Jakarta Sans") {
-          let link = document.getElementById("dynamic-google-font");
-          if (!link) { link = document.createElement("link"); link.id = "dynamic-google-font"; link.rel = "stylesheet"; document.head.appendChild(link); }
-          link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f)}:wght@400;500;600;700&display=swap`;
-        }
-      }
+      applyFontFamilyChoice(f);
       mountLiquidPicker(document.getElementById("set-font-slot"), {
         title: "Yazı Tipi",
-        options: FONTS.map(name => ({ value: name, label: name })),
+        options: FONT_OPTIONS,
         value: f,
         onChange: applySelectedFont,
       });
     };
     mountLiquidPicker(document.getElementById("set-font-slot"), {
       title: "Yazı Tipi",
-      options: FONTS.map(name => ({ value: name, label: name })),
+      options: FONT_OPTIONS,
       value: curFont,
       onChange: applySelectedFont,
     });
-    slider?.addEventListener("input", e => applyFontSize(parseInt(e.target.value, 10)));
-    document.getElementById("font-dec")?.addEventListener("click", () => applyFontSize(parseInt(slider?.value || "16", 10) - 1));
-    document.getElementById("font-inc")?.addEventListener("click", () => applyFontSize(parseInt(slider?.value || "16", 10) + 1));
+    for (const sc of FONT_SCOPES) {
+      const slider = document.getElementById(sc.inputId);
+      updateRangeFill(slider);
+      slider?.addEventListener("input", e => applyScopedFontSize(sc, parseInt(e.target.value, 10)));
+      document.getElementById(sc.decId)?.addEventListener("click", () => applyScopedFontSize(sc, parseInt(slider?.value || String(sc.def), 10) - 1));
+      document.getElementById(sc.incId)?.addEventListener("click", () => applyScopedFontSize(sc, parseInt(slider?.value || String(sc.def), 10) + 1));
+    }
     const lhSeg = body.querySelector('.lh-segment[aria-label="Satır Aralığı"]');
     const widthSeg = body.querySelector('.lh-segment[aria-label="Metin Genişliği"]');
     body.querySelectorAll(".lh-btn[data-lh]").forEach(btn => {
@@ -2701,7 +2995,7 @@ function renderSettingsTab(tab) {
   } else {
     const toggles = [
       ["noesis-auto-expand", "Panel Kapanınca Genişlet", "Sol veya sağ panel kapandığında not alanı boşluğu otomatik doldurur.", true],
-      ["noesis-walk-mode", "Yürüyüş Modu", "Tek elle yürürken rahat okuma için 2–2.5 kat büyük yazı boyutu.", false],
+      ["noesis-walk-mode", "Yürüyüş Modu", "Tek elle yürürken rahat okuma için 2-2.5 kat büyük yazı boyutu.", false],
       ["noesis-code-line-numbers", "Kod Satır Numaraları", "Kod bloklarının sol kenarında satır numaralarını göster.", false],
       ["noesis-code-collapsible", "Uzun Kodları Katla", "18 satırdan uzun kod bloklarını otomatik daralt.", false],
     ];
@@ -3021,7 +3315,7 @@ function renderIshikawaSvg(src) {
       cy += 17;
       sub.children.slice(0, 2).forEach(leaf => {
         if (cy < y0 + 188) {
-          parts.push(`<text x="${x0 + 26}" y="${cy}" font-size="10" fill="var(--ink-secondary,#3d526b)">– ${esc(leaf.label.slice(0, 36))}</text>`);
+          parts.push(`<text x="${x0 + 26}" y="${cy}" font-size="10" fill="var(--ink-secondary,#3d526b)">- ${esc(leaf.label.slice(0, 36))}</text>`);
           cy += 15;
         }
       });
@@ -3460,7 +3754,8 @@ function hydratePage() {
       ensureKaTeX().then(ok => { if (ok) renderMathIn(article); });
     }
   }
-  if (document.body.dataset.hasMermaid === "true") hydrateMermaid();
+  let mermaidTask = null;
+  if (document.body.dataset.hasMermaid === "true") mermaidTask = hydrateMermaid();
   hydrateInteractiveWidgets();
   renderForceGraph(document.getElementById("local-graph-canvas"), "local");
   const setPanelCollapsed = (side, collapsed) => {
@@ -3492,6 +3787,7 @@ function hydratePage() {
       });
     };
   }
+  return mermaidTask;
 }
 
 document.querySelectorAll("[data-open-search]").forEach(b => {

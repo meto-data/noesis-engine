@@ -8,8 +8,8 @@ English | [Türkçe](../tr/quiz-modulleri.md)
 
 1. Place normalized `*.json` module files inside the directory specified by `quizzes_dir` in `noesis.toml` (for example `./quizzes/demo-systems.json`).
 2. During `noesis build`, `noesis-web` generates:
-   - `static/<module_id>-module/index.html` — standalone interactive quiz UI.
-   - `static/<module_id>-module/data.json` — normalized module payload.
+   - `static/<module_id>-module/index.html`: standalone interactive quiz UI.
+   - `static/<module_id>-module/data.json`: normalized module payload.
    - Shared `static/quiz-engine/quiz.css` and `static/quiz-engine/quiz.js` assets.
 3. During `noesis bundle --include-quizzes true`, every JSON file in `quizzes_dir` is embedded under `quizzes/<module_id>.json` and covered by the signed Ed25519 manifest.
 4. When `quizzes_dir` is unset or empty, `noesis-web` omits quiz assets and hides the Modules entry automatically.
@@ -84,10 +84,10 @@ Each file `<module_id>.json` inside `quizzes_dir` deserializes directly into `no
 
 The `sections[].group` enum accepts four lowercase values:
 
-- `"vize"` — core/midterm sections (default core pool when `simulation` is omitted).
-- `"final"` — advanced/final sections.
-- `"karma"` — mixed review exams.
-- `"ek"` — supplementary question sets.
+- `"vize"`: core/midterm sections (default core pool when `simulation` is omitted).
+- `"final"`: advanced/final sections.
+- `"karma"`: mixed review exams.
+- `"ek"`: supplementary question sets.
 
 ## Raw Question Bank Ingestion (Schema A & Schema B)
 

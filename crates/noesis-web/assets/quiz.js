@@ -44,36 +44,68 @@ const THEME_META_COLORS = {
 };
 
 const FONT_STACKS = [
-  ["system-sans", "Sistem Sans (Varsayılan)", '"Plus Jakarta Sans", "Adwaita Sans", "Inter", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif', "0em", "0em"],
-  ["open-sans", "Humanist Sans (Open Sans)", '"Open Sans", "Cantarell", "Source Sans 3", "Noto Sans", "Segoe UI", sans-serif', "0em", "0em"],
-  ["montserrat", "Geometrik Sans (Montserrat)", '"Montserrat", "URW Gothic", "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif', "0.005em", "0em"],
-  ["liberation-sans", "Klasik Sans (Arial)", '"Liberation Sans", "Nimbus Sans", "Helvetica Neue", Arial, sans-serif', "0em", "0em"],
-  ["dejavu-sans", "Geniş Okunaklı (Disleksi)", '"DejaVu Sans", "Verdana", "Geneva", "Atkinson Hyperlegible", sans-serif', "0.025em", "0.06em"],
-  ["bookerly", "Kitap Serif (Bookerly)", '"Bookerly", "Literata", "Charter", "Palatino Linotype", "P052", Georgia, serif', "0em", "0em"],
-  ["noto-serif", "Modern Serif (Noto / Georgia)", '"Noto Serif", "Lora", Georgia, "Droid Serif", serif', "0em", "0em"],
-  ["liberation-serif", "Klasik Serif (Times)", '"Liberation Serif", "Nimbus Roman", "Times New Roman", Times, serif', "0em", "0em"],
-  ["dejavu-serif", "Geniş Serif (Bookman)", '"DejaVu Serif", "URW Bookman", "Bookman Old Style", Georgia, serif', "0.008em", "0.015em"],
-  ["jetbrains-mono", "Eş Aralıklı (Mono)", '"JetBrains Mono", "Fira Code", "Source Code Pro", "Liberation Mono", "DejaVu Sans Mono", "SFMono-Regular", Consolas, monospace', "-0.015em", "0em"],
+  ["Plus Jakarta Sans", "Plus Jakarta Sans", '"Plus Jakarta Sans", "Adwaita Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif', "0em", "0em"],
+  ["Inter", "Inter", '"Inter", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif', "0em", "0em"],
+  ["Source Sans 3", "Source Sans 3", '"Source Sans 3", "Open Sans", "Cantarell", "Noto Sans", "Segoe UI", sans-serif', "0em", "0em"],
+  ["Lexend", "Lexend", '"Lexend", "DejaVu Sans", "Verdana", sans-serif', "0.01em", "0.02em"],
+  ["Lora", "Lora", '"Lora", "Noto Serif", Georgia, "Droid Serif", serif', "0em", "0em"],
+  ["Literata", "Literata", '"Literata", "Bookerly", "Charter", "Palatino Linotype", Georgia, serif', "0em", "0em"],
+  ["Poppins", "Poppins", '"Poppins", "Montserrat", "Avenir Next", "Segoe UI", sans-serif', "0em", "0em"],
+  ["Lato", "Lato", '"Lato", "Open Sans", "Source Sans 3", "Segoe UI", sans-serif', "0em", "0em"],
+  ["Roboto", "Roboto", '"Roboto", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif', "0em", "0em"],
+  ["Open Sans", "Open Sans", '"Open Sans", "Cantarell", "Source Sans 3", "Noto Sans", "Segoe UI", sans-serif', "0em", "0em"],
+  ["Quicksand", "Quicksand", '"Quicksand", "Montserrat", "Avenir Next", "Trebuchet MS", sans-serif', "0.005em", "0em"],
+  ["Montserrat", "Montserrat", '"Montserrat", "URW Gothic", "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif', "0.005em", "0em"],
+  ["Merriweather", "Merriweather", '"Merriweather", "DejaVu Serif", "Bookman Old Style", Georgia, serif', "0.005em", "0.01em"],
+  ["Atkinson Hyperlegible", "Atkinson Hyperlegible", '"Atkinson Hyperlegible", "DejaVu Sans", "Verdana", "Geneva", sans-serif', "0.015em", "0.03em"],
+  ["system-sans", "System Sans", 'system-ui, -apple-system, "Segoe UI", "Adwaita Sans", "Noto Sans", sans-serif', "0em", "0em"],
+  ["dejavu-sans", "DejaVu Sans (Geniş Okunaklı)", '"DejaVu Sans", "Verdana", "Geneva", "Atkinson Hyperlegible", sans-serif', "0.025em", "0.06em"],
+  ["bookerly", "Bookerly", '"Bookerly", "Literata", "Charter", "Palatino Linotype", "P052", Georgia, serif', "0em", "0em"],
+  ["noto-serif", "Noto Serif", '"Noto Serif", "Lora", Georgia, "Droid Serif", serif', "0em", "0em"],
+  ["liberation-sans", "Liberation Sans", '"Liberation Sans", "Nimbus Sans", "Helvetica Neue", Arial, sans-serif', "0em", "0em"],
+  ["liberation-serif", "Liberation Serif", '"Liberation Serif", "Nimbus Roman", "Times New Roman", Times, serif', "0em", "0em"],
+  ["dejavu-serif", "DejaVu Serif", '"DejaVu Serif", "URW Bookman", "Bookman Old Style", Georgia, serif', "0.008em", "0.015em"],
+  ["jetbrains-mono", "JetBrains Mono", '"JetBrains Mono", "Fira Code", "Source Code Pro", "Liberation Mono", "DejaVu Sans Mono", "SFMono-Regular", Consolas, monospace', "-0.015em", "0em"],
 ];
 
 const FONT_ALIASES = {
   "system": "system-sans",
-  "plus jakarta sans": "system-sans",
-  "inter": "system-sans",
-  "roboto": "system-sans",
-  "source sans 3": "open-sans",
-  "open sans": "open-sans",
-  "lato": "open-sans",
-  "montserrat": "montserrat",
-  "poppins": "montserrat",
-  "quicksand": "montserrat",
-  "lexend": "dejavu-sans",
-  "atkinson hyperlegible": "dejavu-sans",
+  "open-sans": "Open Sans",
   "serif": "noto-serif",
-  "lora": "noto-serif",
-  "merriweather": "dejavu-serif",
-  "literata": "bookerly",
   "mono": "jetbrains-mono",
+};
+
+const FONT_SIZE_SCOPES = {
+  center: {
+    key: "noesis-font-size",
+    cssVar: "--base-font-size",
+    min: 13,
+    max: 22,
+    fallback: 16,
+    label: "Orta Alan (Sorular)",
+    decLabel: "Orta alan yazı boyutunu küçült",
+    incLabel: "Orta alan yazı boyutunu büyüt",
+  },
+  left: {
+    key: "noesis-left-font-size",
+    cssVar: "--left-font-size",
+    min: 11,
+    max: 19,
+    fallback: 14,
+    label: "Sol Panel (Bölümler)",
+    decLabel: "Sol panel yazı boyutunu küçült",
+    incLabel: "Sol panel yazı boyutunu büyüt",
+  },
+  right: {
+    key: "noesis-right-font-size",
+    cssVar: "--right-font-size",
+    min: 11,
+    max: 19,
+    fallback: 13,
+    label: "Sağ Panel (Harita & Analiz)",
+    decLabel: "Sağ panel yazı boyutunu küçült",
+    incLabel: "Sağ panel yazı boyutunu büyüt",
+  },
 };
 
 const WIDTH_PRESETS = [
@@ -758,18 +790,17 @@ function applyThemeChoice(id) {
 function resolveFontStack(key) {
   if (!key) return FONT_STACKS[0];
   const lower = String(key).trim().toLowerCase();
+  const direct = FONT_STACKS.find((f) => f[0].toLowerCase() === lower || f[1].toLowerCase() === lower);
+  if (direct) return direct;
   const aliasId = FONT_ALIASES[lower];
   if (aliasId) {
     return FONT_STACKS.find((f) => f[0] === aliasId) || FONT_STACKS[0];
   }
-  return FONT_STACKS.find((f) => f[0].toLowerCase() === lower || f[1].toLowerCase() === lower) || FONT_STACKS[0];
+  return FONT_STACKS[0];
 }
 
-function applyFontChoice(key) {
+function applyFontVars(key) {
   const match = resolveFontStack(key);
-  try {
-    localStorage.setItem("noesis-font-family", match[0]);
-  } catch {}
   document.documentElement.style.setProperty("--font-sans", match[2]);
   document.documentElement.style.setProperty("--font-letter-spacing", match[3] || "0em");
   document.documentElement.style.setProperty("--font-word-spacing", match[4] || "0em");
@@ -777,12 +808,45 @@ function applyFontChoice(key) {
   return match;
 }
 
-function applyFontSizeChoice(px) {
-  const clamped = Math.min(22, Math.max(13, Math.round(px)));
-  const val = `${clamped}px`;
-  localStorage.setItem("noesis-font-size", val);
-  document.documentElement.style.setProperty("--base-font-size", val);
+function applyFontChoice(key) {
+  const match = applyFontVars(key);
+  try {
+    localStorage.setItem("noesis-font-family", match[0]);
+  } catch {}
+  return match;
+}
+
+function normalizeScopedFontSize(scope, raw) {
+  const parsed = typeof raw === "number" ? raw : parseInt(String(raw || ""), 10);
+  if (!Number.isFinite(parsed)) return scope.fallback;
+  return Math.min(scope.max, Math.max(scope.min, Math.round(parsed)));
+}
+
+function setScopedFontSizeVar(scope, raw) {
+  const clamped = normalizeScopedFontSize(scope, raw);
+  document.documentElement.style.setProperty(scope.cssVar, `${clamped}px`);
+  requestAnimationFrame(() => syncAllVisibleSlidersInstant());
   return clamped;
+}
+
+function applyScopedFontSize(scope, px) {
+  const clamped = setScopedFontSizeVar(scope, px);
+  try {
+    localStorage.setItem(scope.key, `${clamped}px`);
+  } catch {}
+  return clamped;
+}
+
+function readScopedFontSize(scope) {
+  const stored = (() => {
+    try {
+      return localStorage.getItem(scope.key) || "";
+    } catch {
+      return "";
+    }
+  })();
+  const raw = stored || getComputedStyle(document.documentElement).getPropertyValue(scope.cssVar);
+  return normalizeScopedFontSize(scope, raw);
 }
 
 function getEffectiveSectionGroup(sec) {
@@ -1761,7 +1825,7 @@ function buildAnalyticsCardOnly(includeHeader = false) {
   const accBox = el("div", "quiz-metric-box");
   accBox.append(
     el("div", "quiz-metric-label", "Doğruluk"),
-    el("div", "quiz-metric-value", showResultsInMap ? `${accuracy}%` : "—"),
+    el("div", "quiz-metric-value", showResultsInMap ? `${accuracy}%` : "-"),
     el("div", "quiz-metric-sub", showResultsInMap ? `${correct} / ${answered} doğru` : "Sınav sonunda görünür"),
   );
   const progBox = el("div", "quiz-metric-box");
@@ -1775,8 +1839,8 @@ function buildAnalyticsCardOnly(includeHeader = false) {
 
   const metricFooter = el("div", "quiz-metric-footer");
   metricFooter.append(
-    el("span", "quiz-metric-ok", `Doğru: ${showResultsInMap ? correct : "—"}`),
-    el("span", "quiz-metric-err", `Yanlış: ${showResultsInMap ? wrong : "—"}`),
+    el("span", "quiz-metric-ok", `Doğru: ${showResultsInMap ? correct : "-"}`),
+    el("span", "quiz-metric-err", `Yanlış: ${showResultsInMap ? wrong : "-"}`),
   );
   analyticsCard.appendChild(metricFooter);
 
@@ -3121,10 +3185,8 @@ function renderSettingsBody() {
     return;
   }
 
-  const curFontMatch = resolveFontStack(localStorage.getItem("noesis-font-family") || "system-sans");
-  const rawSize = parseInt(localStorage.getItem("noesis-font-size") || "", 10)
-    || parseInt(getComputedStyle(document.documentElement).getPropertyValue("--base-font-size"), 10);
-  const curSize = Number.isFinite(rawSize) ? Math.min(22, Math.max(13, rawSize)) : 16;
+  const curFontMatch = resolveFontStack(localStorage.getItem("noesis-font-family") || FONT_STACKS[0][0]);
+  const curCenterSize = readScopedFontSize(FONT_SIZE_SCOPES.center);
   const rawLhStored = localStorage.getItem("noesis-line-height") || "1.7";
   const normLh = rawLhStored === "1.5" ? "1.45" : rawLhStored === "1.9" ? "1.95" : rawLhStored;
   const curLh = ["1.45", "1.7", "1.95"].includes(normLh) ? normLh : "1.7";
@@ -3145,49 +3207,95 @@ function renderSettingsBody() {
     previewText.style.lineHeight = String(lh);
   };
   let activeFontMatch = curFontMatch;
-  let activeSizeVal = curSize;
+  let activeSizeVal = curCenterSize;
   let activeLhVal = curLh;
   syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
   previewCard.append(previewLabel, previewText);
 
-  const sizeGroup = el("div", "typo-group");
-  const sizeHead = el("div", "typo-group-head");
-  const sizeBadge = el("span", "typo-pill-badge", `${curSize} pt`);
-  sizeHead.append(el("span", "typo-group-label", "Yazı Boyutu"), sizeBadge);
-  const stepperRow = el("div", "typo-stepper");
-  const decBtn = el("button", "typo-stepper-btn", "A−");
-  decBtn.type = "button";
-  decBtn.setAttribute("aria-label", "Yazı boyutunu küçült");
-  const rangeWrap = el("div", "typo-range-wrap");
-  const ticksEl = el("div", "typo-range-ticks");
-  ticksEl.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 10; i++) ticksEl.appendChild(el("span"));
-  const range = el("input", "liquid-range");
-  range.type = "range";
-  range.min = "13";
-  range.max = "22";
-  range.step = "1";
-  range.value = String(curSize);
-  range.setAttribute("aria-label", "Yazı Boyutu");
-  rangeWrap.append(ticksEl, range);
-  const incBtn = el("button", "typo-stepper-btn", "A+");
-  incBtn.type = "button";
-  incBtn.setAttribute("aria-label", "Yazı boyutunu büyüt");
-  updateRangeFill(range);
-  const setSizeVal = (px) => {
-    const next = applyFontSizeChoice(px);
-    activeSizeVal = next;
-    range.value = String(next);
-    sizeBadge.textContent = `${next} pt`;
+  const fontGroup = el("div", "typo-group");
+  const fontHead = el("div", "typo-group-head");
+  const fontBadge = el("span", "typo-pill-badge", curFontMatch[1]);
+  fontHead.append(el("span", "typo-group-label", "Yazı Tipi"), fontBadge);
+  const fontSlot = el("div", "cj-mm-picker-slot");
+  const fontAnchor = el("div", "cj-mm-picker-anchor");
+  const fontTrigger = el("button", "cj-mm-picker-trigger");
+  fontTrigger.type = "button";
+  fontTrigger.setAttribute("aria-haspopup", "listbox");
+  fontTrigger.setAttribute("aria-expanded", "false");
+  const fontTriggerText = el("span", "", curFontMatch[1]);
+  fontTriggerText.style.fontFamily = curFontMatch[2];
+  fontTrigger.append(fontTriggerText, createPickerChevronSvg());
+  const pickerOptions = FONT_STACKS.map(([value, label, previewFont, letterSpacing, wordSpacing]) => ({
+    value,
+    label,
+    previewFont,
+    letterSpacing,
+    wordSpacing,
+  }));
+  fontTrigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openPicker(fontTrigger, "Yazı Tipi", pickerOptions, activeFontMatch[0], (nextKey) => {
+      const match = applyFontChoice(nextKey);
+      activeFontMatch = match;
+      fontBadge.textContent = match[1];
+      fontTriggerText.textContent = match[1];
+      fontTriggerText.style.fontFamily = match[2];
+      syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
+    });
+  });
+  fontAnchor.appendChild(fontTrigger);
+  fontSlot.appendChild(fontAnchor);
+  fontGroup.append(fontHead, fontSlot);
+  typoStack.appendChild(fontGroup);
+
+  const buildScopedSizeControl = (scope, onUpdate) => {
+    let val = readScopedFontSize(scope);
+    const group = el("div", "typo-group");
+    const head = el("div", "typo-group-head");
+    const badge = el("span", "typo-pill-badge", `${val} pt`);
+    head.append(el("span", "typo-group-label", scope.label), badge);
+    const stepperRow = el("div", "typo-stepper");
+    const decBtn = el("button", "typo-stepper-btn", "A−");
+    decBtn.type = "button";
+    decBtn.setAttribute("aria-label", scope.decLabel);
+    const rangeWrap = el("div", "typo-range-wrap");
+    const ticksEl = el("div", "typo-range-ticks");
+    ticksEl.setAttribute("aria-hidden", "true");
+    for (let i = scope.min; i <= scope.max; i++) ticksEl.appendChild(el("span"));
+    const range = el("input", "liquid-range");
+    range.type = "range";
+    range.min = String(scope.min);
+    range.max = String(scope.max);
+    range.step = "1";
+    range.value = String(val);
+    range.setAttribute("aria-label", scope.label);
+    rangeWrap.append(ticksEl, range);
+    const incBtn = el("button", "typo-stepper-btn", "A+");
+    incBtn.type = "button";
+    incBtn.setAttribute("aria-label", scope.incLabel);
     updateRangeFill(range);
-    syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
+    const setVal = (px) => {
+      const next = applyScopedFontSize(scope, px);
+      val = next;
+      range.value = String(next);
+      badge.textContent = `${next} pt`;
+      updateRangeFill(range);
+      if (typeof onUpdate === "function") onUpdate(next);
+    };
+    range.addEventListener("input", () => setVal(parseInt(range.value, 10)));
+    decBtn.addEventListener("click", () => setVal(val - 1));
+    incBtn.addEventListener("click", () => setVal(val + 1));
+    stepperRow.append(decBtn, rangeWrap, incBtn);
+    group.append(head, stepperRow);
+    return group;
   };
-  range.addEventListener("input", () => setSizeVal(parseInt(range.value, 10)));
-  decBtn.addEventListener("click", () => setSizeVal(activeSizeVal - 1));
-  incBtn.addEventListener("click", () => setSizeVal(activeSizeVal + 1));
-  stepperRow.append(decBtn, rangeWrap, incBtn);
-  sizeGroup.append(sizeHead, stepperRow);
-  typoStack.appendChild(sizeGroup);
+
+  typoStack.appendChild(buildScopedSizeControl(FONT_SIZE_SCOPES.center, (next) => {
+    activeSizeVal = next;
+    syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
+  }));
+  typoStack.appendChild(buildScopedSizeControl(FONT_SIZE_SCOPES.left));
+  typoStack.appendChild(buildScopedSizeControl(FONT_SIZE_SCOPES.right));
 
   const lhGroup = el("div", "typo-group");
   const lhHead = el("div", "typo-group-head");
@@ -3267,42 +3375,6 @@ function renderSettingsBody() {
   }
   widthGroup.append(widthHead, widthRow);
   typoStack.appendChild(widthGroup);
-
-  const fontGroup = el("div", "typo-group");
-  const fontHead = el("div", "typo-group-head");
-  const fontBadge = el("span", "typo-pill-badge", curFontMatch[1]);
-  fontHead.append(el("span", "typo-group-label", "Yazı Tipi"), fontBadge);
-  const fontSlot = el("div", "cj-mm-picker-slot");
-  const fontAnchor = el("div", "cj-mm-picker-anchor");
-  const fontTrigger = el("button", "cj-mm-picker-trigger");
-  fontTrigger.type = "button";
-  fontTrigger.setAttribute("aria-haspopup", "listbox");
-  fontTrigger.setAttribute("aria-expanded", "false");
-  const fontTriggerText = el("span", "", curFontMatch[1]);
-  fontTriggerText.style.fontFamily = curFontMatch[2];
-  fontTrigger.append(fontTriggerText, createPickerChevronSvg());
-  const pickerOptions = FONT_STACKS.map(([value, label, previewFont, letterSpacing, wordSpacing]) => ({
-    value,
-    label,
-    previewFont,
-    letterSpacing,
-    wordSpacing,
-  }));
-  fontTrigger.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openPicker(fontTrigger, "Yazı Tipi", pickerOptions, activeFontMatch[0], (nextKey) => {
-      const match = applyFontChoice(nextKey);
-      activeFontMatch = match;
-      fontBadge.textContent = match[1];
-      fontTriggerText.textContent = match[1];
-      fontTriggerText.style.fontFamily = match[2];
-      syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
-    });
-  });
-  fontAnchor.appendChild(fontTrigger);
-  fontSlot.appendChild(fontAnchor);
-  fontGroup.append(fontHead, fontSlot);
-  typoStack.appendChild(fontGroup);
 
   typoStack.appendChild(previewCard);
   settingsBodyEl.appendChild(typoStack);
@@ -3498,13 +3570,13 @@ function wireEvents() {
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[e.newValue]);
     } else if (e.key === "noesis-font-family" && e.newValue) {
-      const match = resolveFontStack(e.newValue);
-      document.documentElement.style.setProperty("--font-sans", match[2]);
-      document.documentElement.style.setProperty("--font-letter-spacing", match[3] || "0em");
-      document.documentElement.style.setProperty("--font-word-spacing", match[4] || "0em");
-      requestAnimationFrame(() => syncAllVisibleSlidersInstant());
-    } else if (e.key === "noesis-font-size" && e.newValue) {
-      document.documentElement.style.setProperty("--base-font-size", e.newValue);
+      applyFontVars(e.newValue);
+    } else if (e.key === FONT_SIZE_SCOPES.center.key && e.newValue) {
+      setScopedFontSizeVar(FONT_SIZE_SCOPES.center, e.newValue);
+    } else if (e.key === FONT_SIZE_SCOPES.left.key && e.newValue) {
+      setScopedFontSizeVar(FONT_SIZE_SCOPES.left, e.newValue);
+    } else if (e.key === FONT_SIZE_SCOPES.right.key && e.newValue) {
+      setScopedFontSizeVar(FONT_SIZE_SCOPES.right, e.newValue);
     } else if (e.key === "noesis-line-height" && e.newValue) {
       document.documentElement.style.setProperty("--line-height", e.newValue);
     } else if (e.key === "noesis-quiz-width" && e.newValue) {
@@ -3647,9 +3719,11 @@ async function init() {
   loadState();
   try {
     const savedFont = localStorage.getItem("noesis-font-family");
-    if (savedFont) applyFontChoice(savedFont);
-    const savedSize = parseInt(localStorage.getItem("noesis-font-size") || "", 10);
-    if (Number.isFinite(savedSize)) applyFontSizeChoice(savedSize);
+    if (savedFont) applyFontVars(savedFont);
+    for (const scope of Object.values(FONT_SIZE_SCOPES)) {
+      const savedScoped = localStorage.getItem(scope.key);
+      if (savedScoped) setScopedFontSizeVar(scope, savedScoped);
+    }
     const savedLh = localStorage.getItem("noesis-line-height");
     if (savedLh) applyLineHeightChoice(savedLh);
     const savedWidth = localStorage.getItem("noesis-quiz-width") || "balanced";

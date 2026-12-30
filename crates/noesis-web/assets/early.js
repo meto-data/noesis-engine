@@ -28,6 +28,10 @@
   });
   const fs = localStorage.getItem("noesis-font-size");
   if (fs) document.documentElement.style.setProperty("--base-font-size", fs);
+  const lfs = localStorage.getItem("noesis-left-font-size");
+  if (lfs) document.documentElement.style.setProperty("--left-font-size", lfs);
+  const rfs = localStorage.getItem("noesis-right-font-size");
+  if (rfs) document.documentElement.style.setProperty("--right-font-size", rfs);
   const lh = localStorage.getItem("noesis-line-height");
   if (lh) document.documentElement.style.setProperty("--line-height", lh);
   const rawCw = localStorage.getItem("noesis-content-width");
@@ -102,16 +106,25 @@
     });
   }
   const scrollKey = "noesis-scroll:" + location.pathname;
-  window.addEventListener("DOMContentLoaded", () => {
+  const restoreInitialScroll = () => {
     if (location.hash) return;
     const raw = sessionStorage.getItem(scrollKey);
-    if (raw) {
-      try {
-        const { y, t } = JSON.parse(raw);
-        if (Date.now() - t < 300000) window.scrollTo(0, y);
-      } catch {}
-    }
-  });
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      const y = typeof parsed === "number" ? parsed : parsed?.y;
+      const t = typeof parsed?.t === "number" ? parsed.t : Date.now();
+      if (typeof y === "number" && Date.now() - t < 300000 && y > 0) {
+        const root = document.documentElement;
+        const prev = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        window.scrollTo(0, y);
+        if (prev) root.style.scrollBehavior = prev;
+        else root.style.removeProperty("scroll-behavior");
+      }
+    } catch {}
+  };
+  window.addEventListener("DOMContentLoaded", restoreInitialScroll);
   window.addEventListener("pagehide", () => {
     sessionStorage.setItem(scrollKey, JSON.stringify({ y: window.scrollY, t: Date.now() }));
   });
