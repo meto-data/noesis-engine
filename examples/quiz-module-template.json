@@ -1,0 +1,138 @@
+{
+  "$schema": "../schemas/quiz-module.schema.json",
+  "id": "ornek-ders",
+  "course_code": "KOD 101",
+  "title": "Örnek Ders Adı",
+  "period_label": "1. Sınıf • Güz",
+  "subtitle": "Konu başlıklarının kısa özeti",
+  "icon_type": "default",
+  "sections": [
+    {
+      "id": "b1",
+      "title": "1. Hafta: Giriş ve Temel Kavramlar",
+      "short_title": "1. Hafta",
+      "group": "vize",
+      "question_count": 2
+    },
+    {
+      "id": "b2",
+      "title": "2. Hafta: İleri Konular",
+      "short_title": "2. Hafta",
+      "group": "final",
+      "question_count": 1
+    }
+  ],
+  "questions": [
+    {
+      "id": "ornek-ders-b1-q001",
+      "section_id": "b1",
+      "domain_name": "1. Hafta: Giriş ve Temel Kavramlar",
+      "stem": "Beş şıklı çoktan seçmeli soru kökü buraya yazılır?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Doğru şık metni.",
+          "is_correct": true,
+          "explanation": "Doğru. Bu şıkkın neden doğru olduğunun açıklaması."
+        },
+        {
+          "key": "B",
+          "text": "Çeldirici şık 1.",
+          "is_correct": false,
+          "explanation": "Yanlış. Kısa gerekçe."
+        },
+        {
+          "key": "C",
+          "text": "Çeldirici şık 2.",
+          "is_correct": false,
+          "explanation": "Yanlış. Kısa gerekçe."
+        },
+        {
+          "key": "D",
+          "text": "Çeldirici şık 3.",
+          "is_correct": false,
+          "explanation": "Yanlış. Kısa gerekçe."
+        },
+        {
+          "key": "E",
+          "text": "Çeldirici şık 4.",
+          "is_correct": false,
+          "explanation": "Yanlış. Kısa gerekçe."
+        }
+      ],
+      "correct_key": "A",
+      "overall_explanation": "Tüm soru için genel değerlendirme ve özet açıklama.",
+      "tooltips": {
+        "kavram": "Soru metninde geçen bu kelimeye tıklanınca gösterilecek tanım."
+      },
+      "highlighted": false
+    },
+    {
+      "id": "ornek-ders-b1-q002",
+      "section_id": "b1",
+      "domain_name": "1. Hafta: Giriş ve Temel Kavramlar",
+      "stem": "İki şıklı Doğru/Yanlış soru kökü örneği.",
+      "options": [
+        {
+          "key": "A",
+          "text": "Doğru",
+          "is_correct": true,
+          "explanation": "Doğru. İfade doğrudur."
+        },
+        {
+          "key": "B",
+          "text": "Yanlış",
+          "is_correct": false,
+          "explanation": "Yanlış. İfade doğrudur."
+        }
+      ],
+      "correct_key": "A",
+      "overall_explanation": "",
+      "tooltips": {},
+      "highlighted": true
+    },
+    {
+      "id": "ornek-ders-b2-q001",
+      "section_id": "b2",
+      "domain_name": "2. Hafta: İleri Konular",
+      "stem": "Final grubuna ait örnek soru?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Birinci seçenek.",
+          "is_correct": false,
+          "explanation": ""
+        },
+        {
+          "key": "B",
+          "text": "İkinci doğru seçenek.",
+          "is_correct": true,
+          "explanation": ""
+        },
+        {
+          "key": "C",
+          "text": "Üçüncü seçenek.",
+          "is_correct": false,
+          "explanation": ""
+        },
+        {
+          "key": "D",
+          "text": "Dördüncü seçenek.",
+          "is_correct": false,
+          "explanation": ""
+        }
+      ],
+      "correct_key": "B",
+      "overall_explanation": "Genel açıklama boş bırakılabilir; tooltips boş nesne ({}) olabilir.",
+      "tooltips": {},
+      "highlighted": false
+    }
+  ],
+  "simulation": {
+    "total_questions": 3,
+    "core_question_count": 2,
+    "core_section_ids": ["b1"],
+    "advanced_section_ids": ["b2"]
+  },
+  "source_schema": "schema-a"
+}

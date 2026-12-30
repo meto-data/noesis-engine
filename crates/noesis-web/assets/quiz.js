@@ -77,6 +77,7 @@ const FONT_ALIASES = {
 
 const FONT_SIZE_SCOPES = {
   center: {
+    scope: "center",
     key: "noesis-font-size",
     cssVar: "--base-font-size",
     min: 13,
@@ -87,6 +88,7 @@ const FONT_SIZE_SCOPES = {
     incLabel: "Orta alan yazı boyutunu büyüt",
   },
   left: {
+    scope: "left",
     key: "noesis-left-font-size",
     cssVar: "--left-font-size",
     min: 11,
@@ -97,6 +99,7 @@ const FONT_SIZE_SCOPES = {
     incLabel: "Sol panel yazı boyutunu büyüt",
   },
   right: {
+    scope: "right",
     key: "noesis-right-font-size",
     cssVar: "--right-font-size",
     min: 11,
@@ -3251,6 +3254,7 @@ function renderSettingsBody() {
   const buildScopedSizeControl = (scope, onUpdate) => {
     let val = readScopedFontSize(scope);
     const group = el("div", "typo-group");
+    if (scope.scope) group.dataset.fontScope = scope.scope;
     const head = el("div", "typo-group-head");
     const badge = el("span", "typo-pill-badge", `${val} pt`);
     head.append(el("span", "typo-group-label", scope.label), badge);

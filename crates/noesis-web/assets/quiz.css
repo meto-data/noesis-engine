@@ -2945,6 +2945,10 @@ dialog.liquid-dialog.quiz-nav-dialog .quiz-map-cell {
 }
 
 @media (max-width: 1199px) {
+  .typo-group[data-font-scope="left"],
+  .typo-group[data-font-scope="right"] {
+    display: none !important;
+  }
   .quiz-topbar {
     width: 100%;
     padding: 8px 16px;

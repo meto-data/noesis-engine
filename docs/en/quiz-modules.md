@@ -80,6 +80,16 @@ Each file `<module_id>.json` inside `quizzes_dir` deserializes directly into `no
 }
 ```
 
+### Supported `icon_type` values
+
+`oop`, `language`, `finance`, `web`, `ethics`, `cpu`, `briefcase`, `research`, `default`.
+
+### Starter Template & JSON Schema
+
+- Starter template: [examples/quiz-module-template.json](../../examples/quiz-module-template.json)
+- Validation schema (Draft 2020-12): [schemas/quiz-module.schema.json](../../schemas/quiz-module.schema.json)
+- Working demo module: [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json)
+
 ### Section Groups
 
 The `sections[].group` enum accepts four lowercase values:
@@ -104,4 +114,4 @@ All runtime quiz operations in `noesis_quiz::engine` are deterministic and zero-
 - **`build_simulation_exam(module, selected_section_ids, total_questions, core_question_count, seed)`** balances core and advanced section pools, fills any shortfall from remaining unique questions, and emits a human-readable warning if the available pool is smaller than `total_questions`.
 - **`evaluate_answers(module, answers)`** computes total answered/correct/wrong/unanswered counts, rounded overall accuracy, per-section `SectionScore` breakdowns, and `wrong_question_ids` for targeted review.
 
-Inspect a complete working quiz module in [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json).
+Inspect a complete working quiz module in [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json) or copy the starter template from [examples/quiz-module-template.json](../../examples/quiz-module-template.json).

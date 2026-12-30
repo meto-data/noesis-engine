@@ -2518,6 +2518,13 @@ html.noesis-walk-mode article .code-pre { font-size: 0.72em; }
 }
 .liquid-btn.secondary:hover { border-color: var(--halo-rim); }
 
+@media (max-width: 1199px) {
+  .typo-group[data-font-scope="left"],
+  .typo-group[data-font-scope="right"] {
+    display: none !important;
+  }
+}
+
 @media (max-width: 1179px) {
   .desktop-only { display: none; }
   .page {

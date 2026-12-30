@@ -2,7 +2,7 @@
 
 [English](../en/quiz-modules.md) | Türkçe
 
-`noesis-quiz`, çoktan seçmeli soru bankalarını normalize edip tekrarları temizleyen, `noesis-web` üzerinden etkileşimli alıştırma sayfaları üreten ve bu modülleri `.noesis` çevrimdışı paketlerine ekleyen saf Rust crate'idir.
+`noesis-quiz`, çoktan seçmeli soru bankalarını normalize edip tekrarları temizleyen, `noesis-web` üzerinden etkileşimli alıştırma sayfaları üreten ve bu modülleri `.noesis` çevrim dışı paketlerine ekleyen saf Rust crate'idir.
 
 ## Çalışma akışı
 
@@ -80,6 +80,16 @@
 }
 ```
 
+### Desteklenen `icon_type` değerleri
+
+`oop`, `language`, `finance`, `web`, `ethics`, `cpu`, `briefcase`, `research`, `default`.
+
+### Hazır şablon ve JSON Schema
+
+- Başlangıç şablonu: [examples/quiz-module-template.json](../../examples/quiz-module-template.json)
+- Doğrulama şeması (Draft 2020-12): [schemas/quiz-module.schema.json](../../schemas/quiz-module.schema.json)
+- Çalışan demo modülü: [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json)
+
 ### Bölüm grupları
 
 `sections[].group` alanı dört küçük harfli değer kabul eder:
@@ -104,4 +114,4 @@
 - `build_simulation_exam(module, selected_section_ids, total_questions, core_question_count, seed)` işlevi çekirdek ve ileri bölüm havuzlarını dengeler. Havuz hedef soru sayısından küçükse kalan benzersiz sorulardan tamamlama yapıp açıklayıcı uyarı üretir.
 - `evaluate_answers(module, answers)` işlevi toplam yanıtlanan, doğru, yanlış ve boş sayılarını, yuvarlanmış başarı yüzdesini, bölüm bazlı `SectionScore` dökümlerini ve tekrar çalışılacak `wrong_question_ids` listesini hesaplar.
 
-Çalışan tam bir örnek için [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json) dosyasına bak.
+Çalışan tam bir örnek için [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json) dosyasına, boş başlangıç şablonu için [examples/quiz-module-template.json](../../examples/quiz-module-template.json) dosyasına bak.

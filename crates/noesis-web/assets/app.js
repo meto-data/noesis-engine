@@ -1183,7 +1183,7 @@ async function runSearch(raw) {
     if (titleHit && e.isConcept) score += 40;
     scored.push({ score, entry: e });
   }
-  scored.sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title, "tr"));
+  scored.sort((a, b) => b.score - a.score || a.entry.title.localeCompare(b.entry.title, "tr", { numeric: true }));
   const top = scored.slice(0, 14);
   searchFocusIdx = 0;
   const asciiTerms = termPairs.map(([, a]) => a);
@@ -2904,7 +2904,7 @@ function renderSettingsTab(tab) {
       const val = Number.isFinite(parsed) ? Math.min(sc.max, Math.max(sc.min, parsed)) : sc.def;
       const ticks = "<span></span>".repeat(sc.max - sc.min + 1);
       return `
-        <div class="typo-group">
+        <div class="typo-group" data-font-scope="${sc.scope}">
           <div class="typo-group-head"><label class="typo-group-label" for="${sc.inputId}">${sc.label}</label><span id="${sc.badgeId}" class="typo-pill-badge">${val} pt</span></div>
           <div class="typo-stepper">
             <button type="button" class="typo-stepper-btn" id="${sc.decId}" aria-label="${sc.label} küçült">A−</button>
@@ -3104,7 +3104,7 @@ function renderModulesPortal() {
     const gn = parseInt(activeModuleGrade, 10);
     filtered = filtered.filter(m => m.grade === gn);
   }
-  filtered.sort((a, b) => (a.period_order ?? 0) - (b.period_order ?? 0) || a.title.localeCompare(b.title, "tr"));
+  filtered.sort((a, b) => (a.period_order ?? 0) - (b.period_order ?? 0) || a.title.localeCompare(b.title, "tr", { numeric: true }));
 
   gridHost.innerHTML = "";
   if (!filtered.length) {
