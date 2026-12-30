@@ -90,6 +90,13 @@ Each file `<module_id>.json` inside `quizzes_dir` deserializes directly into `no
 - Validation schema (Draft 2020-12): [schemas/quiz-module.schema.json](../../schemas/quiz-module.schema.json)
 - Working demo module: [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json)
 
+### Option Explanation Guidelines
+
+- Keep each option's `explanation` between 25 and 55 words.
+- For the correct choice, explain why it answers the stem and how the underlying mechanism works.
+- For every distractor, state both why it does not fit the stem and what that option actually refers to.
+- Use `overall_explanation` to summarize the key contrast across options.
+
 ### Section Groups
 
 The `sections[].group` enum accepts four lowercase values:

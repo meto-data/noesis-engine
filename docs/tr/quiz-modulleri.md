@@ -90,6 +90,13 @@
 - Doğrulama şeması (Draft 2020-12): [schemas/quiz-module.schema.json](../../schemas/quiz-module.schema.json)
 - Çalışan demo modülü: [examples/demo-vault/quizzes/demo-systems.json](../../examples/demo-vault/quizzes/demo-systems.json)
 
+### Gerekçelendirme (explanation) yazım standardı
+
+- Her şıkkın `explanation` alanı en az 25-30 kelime, en fazla 50-55 kelime olmalıdır.
+- Doğru şıkta `"Doğru."` ile başlayıp cevabın neden doğru olduğu ve mekanizması açıklanır.
+- Yanlış şıkta `"Yanlış."` ile başlayıp yalnızca cevabın neden elendiği değil, o şıkkın gerçekte hangi kavramla veya işleve ilişkin olduğu da yazılır.
+- `overall_explanation` alanı soruyu özetler ve çeldiriciler arasındaki temel ayrımı tek bakışta netleştirir.
+
 ### Bölüm grupları
 
 `sections[].group` alanı dört küçük harfli değer kabul eder:

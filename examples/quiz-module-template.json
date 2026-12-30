@@ -27,43 +27,43 @@
       "id": "ornek-ders-b1-q001",
       "section_id": "b1",
       "domain_name": "1. Hafta: Giriş ve Temel Kavramlar",
-      "stem": "Beş şıklı çoktan seçmeli soru kökü buraya yazılır?",
+      "stem": "Bir bilgisayar ağında mantıksal IP adresini aynı yerel ağ içindeki fiziksel MAC adresine çözümlemek için kullanılan protokol hangisidir?",
       "options": [
         {
           "key": "A",
-          "text": "Doğru şık metni.",
+          "text": "ARP",
           "is_correct": true,
-          "explanation": "Doğru. Bu şıkkın neden doğru olduğunun açıklaması."
+          "explanation": "Doğru. ARP (Address Resolution Protocol), yerel ağdaki bir cihazın bildiği hedef IPv4 adresini yayın isteğiyle sorarak karşılık gelen fiziksel MAC adresini bulur ve bu eşleşmeyi önbellekte saklar; böylece veri bağı katmanında çerçeveler doğru ağ kartına iletilebilir."
         },
         {
           "key": "B",
-          "text": "Çeldirici şık 1.",
+          "text": "DNS",
           "is_correct": false,
-          "explanation": "Yanlış. Kısa gerekçe."
+          "explanation": "Yanlış. DNS (Domain Name System), yerel ağdaki MAC adreslerini bulmak için değil, insanlar tarafından okunabilir alan adlarını sayısal IP adreslerine çevirmek için kullanılan uygulama katmanı isimlendirme sistemidir; fiziksel çerçeve teslimi ve donanım adresi eşleştirmesiyle ilgisi yoktur."
         },
         {
           "key": "C",
-          "text": "Çeldirici şık 2.",
+          "text": "DHCP",
           "is_correct": false,
-          "explanation": "Yanlış. Kısa gerekçe."
+          "explanation": "Yanlış. DHCP (Dynamic Host Configuration Protocol), ağa yeni katılan cihazlara otomatik olarak IP adresi, alt ağ maskesi, varsayılan ağ geçidi ve DNS sunucusu atar; bilinen bir IP adresinin hangi fiziksel MAC adresine ait olduğunu sorgulamak amacıyla kullanılmaz."
         },
         {
           "key": "D",
-          "text": "Çeldirici şık 3.",
+          "text": "ICMP",
           "is_correct": false,
-          "explanation": "Yanlış. Kısa gerekçe."
+          "explanation": "Yanlış. ICMP (Internet Control Message Protocol), yönlendiriciler ve uç cihazlar arasında hata bildirimi ve erişilebilirlik kontrolü yapar; ping ve traceroute gibi tanılama araçlarının temelini oluşturur ancak mantıksal IP adresini fiziksel MAC adresine çözümleme işlevi üstlenmez."
         },
         {
           "key": "E",
-          "text": "Çeldirici şık 4.",
+          "text": "SMTP",
           "is_correct": false,
-          "explanation": "Yanlış. Kısa gerekçe."
+          "explanation": "Yanlış. SMTP (Simple Mail Transfer Protocol), elektronik postaların istemciden sunucuya ve posta sunucuları arasında iletilmesini yöneten uygulama katmanı protokolüdür; yerel ağ adresleme, veri bağı katmanı çerçeveleme veya IP ile MAC adresi eşleştirme süreçleriyle herhangi bir bağı bulunmaz."
         }
       ],
       "correct_key": "A",
-      "overall_explanation": "Tüm soru için genel değerlendirme ve özet açıklama.",
+      "overall_explanation": "Yerel ağda IPv4 iletişimi kurulurken gönderici cihaz, hedef IP adresine karşılık gelen fiziksel MAC adresini ARP yayınıyla öğrenir. DNS alan adını IP'ye çevirir, DHCP yapılandırma dağıtır, ICMP hata bildirir, SMTP ise e-posta taşır.",
       "tooltips": {
-        "kavram": "Soru metninde geçen bu kelimeye tıklanınca gösterilecek tanım."
+        "MAC": "Ağ arayüz kartına üretici tarafından atanan ve yerel ağ çerçevelerinde hedef cihazı tanımlayan 48 bitlik fiziksel donanım adresidir."
       },
       "highlighted": false
     },
@@ -71,60 +71,64 @@
       "id": "ornek-ders-b1-q002",
       "section_id": "b1",
       "domain_name": "1. Hafta: Giriş ve Temel Kavramlar",
-      "stem": "İki şıklı Doğru/Yanlış soru kökü örneği.",
+      "stem": "İki şıklı Doğru/Yanlış örneği: İlişkisel veri tabanlarında birincil anahtar sütunu boş (NULL) değer içerebilir.",
       "options": [
         {
           "key": "A",
           "text": "Doğru",
-          "is_correct": true,
-          "explanation": "Doğru. İfade doğrudur."
+          "is_correct": false,
+          "explanation": "Yanlış. Birincil anahtar (PRIMARY KEY), tablodaki her satırı benzersiz biçimde tanımlamak zorunda olduğundan varlık bütünlüğü kuralı gereği NULL değer alamaz; boş bırakılabilen alanlar yalnızca isteğe bağlı nitelikler veya belirli kısıtlar altındaki yabancı anahtar sütunlarıdır."
         },
         {
           "key": "B",
           "text": "Yanlış",
-          "is_correct": false,
-          "explanation": "Yanlış. İfade doğrudur."
+          "is_correct": true,
+          "explanation": "Doğru. İlişkisel veri tabanı tasarımında varlık bütünlüğü ilkesi, birincil anahtar sütununun hem benzersiz (UNIQUE) hem de boş olamaz (NOT NULL) olmasını şart koşar; bu sayede her kayıt diğerlerinden kesin biçimde ayrılır ve yabancı anahtarla güvenilir ilişki kurulur."
         }
       ],
-      "correct_key": "A",
-      "overall_explanation": "",
-      "tooltips": {},
+      "correct_key": "B",
+      "overall_explanation": "Varlık bütünlüğü kuralı birincil anahtarın tekil ve boşluksuz olmasını zorunlu kılar. Boş değer kabul edilmesi gereken sütunlar birincil anahtar olarak seçilmez; bu tür veriler normal nitelik veya opsiyonel yabancı anahtar olarak modellenir.",
+      "tooltips": {
+        "NULL": "İlişkisel veri tabanlarında sıfır veya boş metinden farklı olarak değerin bilinmediğini ya da mevcut olmadığını belirten özel işarettir."
+      },
       "highlighted": true
     },
     {
       "id": "ornek-ders-b2-q001",
       "section_id": "b2",
       "domain_name": "2. Hafta: İleri Konular",
-      "stem": "Final grubuna ait örnek soru?",
+      "stem": "Bir yazılımda kullanıcı girdisinin doğrudan SQL sorgusuna birleştirilmesi sonucu ortaya çıkan güvenlik zafiyeti aşağıdakilerden hangisidir?",
       "options": [
         {
           "key": "A",
-          "text": "Birinci seçenek.",
+          "text": "XSS",
           "is_correct": false,
-          "explanation": ""
+          "explanation": "Yanlış. XSS (Cross-Site Scripting), veri tabanı sorgularını değil, güvenli işlenmeyen kullanıcı girdisinin tarayıcıda HTML veya JavaScript olarak çalıştırılmasını kapsayan istemci tarafı zafiyetidir; sunucuda SQL sorgu yapısının değiştirilmesiyle değil oturum çerezi veya arayüz manipülasyonuyla ilgilidir."
         },
         {
           "key": "B",
-          "text": "İkinci doğru seçenek.",
+          "text": "SQL Injection",
           "is_correct": true,
-          "explanation": ""
+          "explanation": "Doğru. SQL Injection, güvenilmeyen kullanıcı girdisinin parametreleştirme yapılmadan doğrudan SQL komut metnine eklenmesiyle oluşur ve saldırganın sorgu mantığını değiştirerek yetkisiz veri okuma, değiştirme veya silme işlemleri yürütmesine yol açar; temel çözümü parametreli sorgulardır."
         },
         {
           "key": "C",
-          "text": "Üçüncü seçenek.",
+          "text": "CSRF",
           "is_correct": false,
-          "explanation": ""
+          "explanation": "Yanlış. CSRF (Cross-Site Request Forgery), saldırganın kurbanın açık tarayıcı oturumunu kullanarak onun haberi olmadan hedef siteye yetkili bir istek göndermesini sağlar; veri tabanı sorgu cümlesine zararlı SQL ifadeleri enjekte etmekten farklı bir yetki istismarıdır."
         },
         {
           "key": "D",
-          "text": "Dördüncü seçenek.",
+          "text": "SSRF",
           "is_correct": false,
-          "explanation": ""
+          "explanation": "Yanlış. SSRF (Server-Side Request Forgery), web sunucusunun saldırgan tarafından belirlenen iç ağ veya dış sistem adreslerine istenmeyen HTTP istekleri yapmaya zorlanmasıdır; SQL sorgusu derleme sürecindeki sözdizimi manipülasyonu ve veri tabanı enjeksiyonuyla doğrudan ilişkili değildir."
         }
       ],
       "correct_key": "B",
-      "overall_explanation": "Genel açıklama boş bırakılabilir; tooltips boş nesne ({}) olabilir.",
-      "tooltips": {},
+      "overall_explanation": "SQL Injection, kod ile verinin birbirinden ayrılmamasından kaynaklanır ve prepared statement kullanımıyla önlenir. XSS tarayıcıda betik çalıştırır, CSRF oturum üzerinden istenmeyen işlem yaptırır, SSRF ise sunucuya iç veya dış ağ isteği attırır.",
+      "tooltips": {
+        "Parametreli sorgu": "SQL komut şablonunu kullanıcı girdisinden ayrı göndererek girdinin hiçbir zaman çalıştırılabilir kod olarak yorumlanmamasını sağlayan güvenli sorgulama tekniğidir."
+      },
       "highlighted": false
     }
   ],

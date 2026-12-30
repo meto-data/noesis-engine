@@ -129,7 +129,8 @@
           "type": "boolean"
         },
         "explanation": {
-          "type": "string"
+          "type": "string",
+          "description": "Option rationale: 25 to 55 words recommended. State why it is correct or incorrect and explain what the option concept actually refers to."
         }
       }
     },
