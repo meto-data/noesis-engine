@@ -18,7 +18,7 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
-use templates::ShellData;
+use templates::{FolderListing, ShellData, SubfolderEntry};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -47,34 +47,19 @@ fn note_output_path(slug: &str) -> String {
     }
 }
 
-fn collect_folder_children<'a>(notes: &'a [ParsedNote]) -> BTreeMap<String, Vec<&'a ParsedNote>> {
-    let mut children: BTreeMap<String, Vec<&'a ParsedNote>> = BTreeMap::new();
-    for n in notes {
-        let slug_parts: Vec<&str> = n.slug.split('/').collect();
-        if slug_parts.len() <= 1 || n.slug.ends_with("/index") {
-            continue;
-        }
-        let depth = slug_parts.len() - 1;
-        for d in 1..=depth {
-            let folder_slug = slug_parts[..d].join("/");
-            children.entry(folder_slug).or_default().push(n);
-        }
-    }
-    children
+struct FolderNode<'a> {
+    title: String,
+    has_explicit_index: bool,
+    total_notes: usize,
+    child_folders: BTreeSet<String>,
+    direct_notes: Vec<&'a ParsedNote>,
 }
 
-fn collect_folders<'a>(notes: &'a [ParsedNote]) -> BTreeMap<String, (String, Vec<&'a ParsedNote>)> {
-    let mut existing_indexes = BTreeSet::new();
+fn collect_folder_tree<'a>(notes: &'a [ParsedNote]) -> BTreeMap<String, FolderNode<'a>> {
+    let mut nodes: BTreeMap<String, FolderNode<'a>> = BTreeMap::new();
+
     for n in notes {
         if n.slug == "index" {
-            existing_indexes.insert(String::new());
-        } else if let Some(prefix) = n.slug.strip_suffix("/index") {
-            existing_indexes.insert(prefix.to_owned());
-        }
-    }
-    let mut folders: BTreeMap<String, (String, Vec<&'a ParsedNote>)> = BTreeMap::new();
-    for n in notes {
-        if n.slug == "index" || n.slug.ends_with("/index") {
             continue;
         }
         let raw_parts: Vec<&str> = n.vault_path.split('/').collect();
@@ -83,20 +68,70 @@ fn collect_folders<'a>(notes: &'a [ParsedNote]) -> BTreeMap<String, (String, Vec
             continue;
         }
         let depth = (raw_parts.len() - 1).min(slug_parts.len() - 1);
+        let is_folder_index = n.slug.ends_with("/index");
+
         for d in 1..=depth {
             let folder_slug = slug_parts[..d].join("/");
-            if existing_indexes.contains(&folder_slug) {
-                continue;
+            let raw_title = raw_parts[d - 1].to_owned();
+            let node = nodes
+                .entry(folder_slug.clone())
+                .or_insert_with(|| FolderNode {
+                    title: raw_title,
+                    has_explicit_index: false,
+                    total_notes: 0,
+                    child_folders: BTreeSet::new(),
+                    direct_notes: Vec::new(),
+                });
+            if !is_folder_index {
+                node.total_notes += 1;
             }
-            let title = raw_parts[d - 1].to_owned();
-            folders
-                .entry(folder_slug)
-                .or_insert_with(|| (title, Vec::new()))
-                .1
-                .push(n);
+            if d > 1 {
+                let parent_slug = slug_parts[..(d - 1)].join("/");
+                if let Some(parent) = nodes.get_mut(&parent_slug) {
+                    parent.child_folders.insert(folder_slug);
+                }
+            }
+        }
+
+        let immediate_folder = slug_parts[..depth].join("/");
+        if let Some(node) = nodes.get_mut(&immediate_folder) {
+            if is_folder_index {
+                node.has_explicit_index = true;
+                if !n.title.trim().is_empty() {
+                    node.title = n.title.clone();
+                }
+            } else {
+                node.direct_notes.push(n);
+            }
         }
     }
-    folders
+
+    nodes
+}
+
+fn build_folder_listing<'a>(
+    folder_slug: &str,
+    tree: &BTreeMap<String, FolderNode<'a>>,
+) -> FolderListing<'a> {
+    let Some(node) = tree.get(folder_slug) else {
+        return FolderListing::default();
+    };
+    let subfolders = node
+        .child_folders
+        .iter()
+        .filter_map(|child_slug| {
+            let child = tree.get(child_slug)?;
+            Some(SubfolderEntry {
+                slug: child_slug.clone(),
+                title: child.title.clone(),
+                total_notes: child.total_notes,
+            })
+        })
+        .collect();
+    FolderListing {
+        subfolders,
+        direct_notes: node.direct_notes.clone(),
+    }
 }
 
 fn collect_tags<'a>(notes: &'a [ParsedNote]) -> BTreeMap<String, Vec<&'a ParsedNote>> {
@@ -145,39 +180,40 @@ pub fn render_site(vault: &VaultBuildOutput, cfg: &SiteConfig) -> Result<SiteOut
         image_assets: &cfg.image_assets,
     };
 
-    let folder_children = collect_folder_children(&vault.notes);
+    let folder_tree = collect_folder_tree(&vault.notes);
     let content_pages: Vec<(String, Vec<u8>)> = vault
         .notes
         .par_iter()
         .map(|note| {
-            let child_entries: &[&ParsedNote] = note
+            let listing = note
                 .slug
                 .strip_suffix("/index")
-                .and_then(|prefix| folder_children.get(prefix))
-                .map(Vec::as_slice)
-                .unwrap_or(&[]);
+                .map(|prefix| build_folder_listing(prefix, &folder_tree))
+                .unwrap_or_default();
             let html = templates::render_content_page(
                 note,
                 &ctx,
                 cfg,
                 &compiled_modules,
-                child_entries,
+                &listing,
                 &shell_data,
             );
             (note_output_path(&note.slug), html.into_bytes())
         })
         .collect();
 
-    let folders = collect_folders(&vault.notes);
-    let folder_pages: Vec<(String, Vec<u8>)> = folders
+    let generated_folders: Vec<(&String, &FolderNode<'_>)> = folder_tree
         .iter()
-        .collect::<Vec<_>>()
+        .filter(|(_, node)| !node.has_explicit_index)
+        .collect();
+    let folder_pages: Vec<(String, Vec<u8>)> = generated_folders
         .par_iter()
-        .map(|(slug, (title, entries))| {
+        .map(|(slug, node)| {
+            let listing = build_folder_listing(slug, &folder_tree);
             let html = templates::render_folder_page(
                 slug,
-                title,
-                entries,
+                &node.title,
+                &listing,
                 cfg,
                 &compiled_modules,
                 &shell_data,

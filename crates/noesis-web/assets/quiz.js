@@ -44,21 +44,37 @@ const THEME_META_COLORS = {
 };
 
 const FONT_STACKS = [
-  ["Plus Jakarta Sans", "Plus Jakarta Sans", '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Inter", "Inter", '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Source Sans 3", "Source Sans 3", '"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Lexend", "Lexend", '"Lexend", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Lora", "Lora", '"Lora", Georgia, "Liberation Serif", serif'],
-  ["Literata", "Literata", '"Literata", Georgia, "Liberation Serif", serif'],
-  ["Poppins", "Poppins", '"Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Lato", "Lato", '"Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Roboto", "Roboto", '"Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Open Sans", "Open Sans", '"Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Quicksand", "Quicksand", '"Quicksand", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Montserrat", "Montserrat", '"Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
-  ["Merriweather", "Merriweather", '"Merriweather", Georgia, "Liberation Serif", serif'],
-  ["Atkinson Hyperlegible", "Atkinson Hyperlegible", '"Atkinson Hyperlegible", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
+  ["system-sans", "Sistem Sans (Varsayılan)", '"Plus Jakarta Sans", "Adwaita Sans", "Inter", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif', "0em", "0em"],
+  ["open-sans", "Humanist Sans (Open Sans)", '"Open Sans", "Cantarell", "Source Sans 3", "Noto Sans", "Segoe UI", sans-serif', "0em", "0em"],
+  ["montserrat", "Geometrik Sans (Montserrat)", '"Montserrat", "URW Gothic", "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif', "0.005em", "0em"],
+  ["liberation-sans", "Klasik Sans (Arial)", '"Liberation Sans", "Nimbus Sans", "Helvetica Neue", Arial, sans-serif', "0em", "0em"],
+  ["dejavu-sans", "Geniş Okunaklı (Disleksi)", '"DejaVu Sans", "Verdana", "Geneva", "Atkinson Hyperlegible", sans-serif', "0.025em", "0.06em"],
+  ["bookerly", "Kitap Serif (Bookerly)", '"Bookerly", "Literata", "Charter", "Palatino Linotype", "P052", Georgia, serif', "0em", "0em"],
+  ["noto-serif", "Modern Serif (Noto / Georgia)", '"Noto Serif", "Lora", Georgia, "Droid Serif", serif', "0em", "0em"],
+  ["liberation-serif", "Klasik Serif (Times)", '"Liberation Serif", "Nimbus Roman", "Times New Roman", Times, serif', "0em", "0em"],
+  ["dejavu-serif", "Geniş Serif (Bookman)", '"DejaVu Serif", "URW Bookman", "Bookman Old Style", Georgia, serif', "0.008em", "0.015em"],
+  ["jetbrains-mono", "Eş Aralıklı (Mono)", '"JetBrains Mono", "Fira Code", "Source Code Pro", "Liberation Mono", "DejaVu Sans Mono", "SFMono-Regular", Consolas, monospace', "-0.015em", "0em"],
 ];
+
+const FONT_ALIASES = {
+  "system": "system-sans",
+  "plus jakarta sans": "system-sans",
+  "inter": "system-sans",
+  "roboto": "system-sans",
+  "source sans 3": "open-sans",
+  "open sans": "open-sans",
+  "lato": "open-sans",
+  "montserrat": "montserrat",
+  "poppins": "montserrat",
+  "quicksand": "montserrat",
+  "lexend": "dejavu-sans",
+  "atkinson hyperlegible": "dejavu-sans",
+  "serif": "noto-serif",
+  "lora": "noto-serif",
+  "merriweather": "dejavu-serif",
+  "literata": "bookerly",
+  "mono": "jetbrains-mono",
+};
 
 const WIDTH_PRESETS = [
   ["narrow", "Dar"],
@@ -81,6 +97,7 @@ const moduleId = bodyEl.dataset.moduleId || "quiz";
 const dataUrl = bodyEl.dataset.dataUrl || "./data.json";
 const storageKey = `noesis_quiz_v1:${moduleId}`;
 const saltStorageKey = `noesis_quiz_salt_v1:${moduleId}`;
+const qSaltStorageKey = `noesis_quiz_qsalt_v1:${moduleId}`;
 
 const returnLinkEl = document.getElementById("quiz-return-link");
 const drawerReturnLinkEl = document.getElementById("quiz-drawer-return-link");
@@ -169,6 +186,7 @@ let mistakeAnswers = {};
 let expandedDistractors = new Map();
 let confirmHandler = null;
 let sessionSalt = "";
+let questionShuffleSalt = "";
 const sliderRectMemory = new Map();
 let sliderResizeRaf = 0;
 
@@ -200,6 +218,44 @@ function applyPillRect(pill, rect) {
   pill.style.transform = `translate3d(${rect.x}px, ${rect.y}px, 0)`;
 }
 
+let quizSliderRO = null;
+function ensureQuizSliderObserver() {
+  if (!quizSliderRO && typeof ResizeObserver !== "undefined") {
+    quizSliderRO = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const container = entry.target;
+        if (!container.isConnected) {
+          quizSliderRO.unobserve(container);
+          continue;
+        }
+        const key = container.dataset.sliderKey || "";
+        const variantClass = container.dataset.sliderVariant || "";
+        const activeEl = findActiveSliderTarget(container);
+        if (activeEl) {
+          syncLiquidSlider(container, activeEl, { key, variantClass, instant: true });
+        }
+      }
+    });
+  }
+  return quizSliderRO;
+}
+
+function unobserveSliderHostsIn(root) {
+  if (!quizSliderRO || !root) return;
+  if (root.classList?.contains("quiz-slider-host")) {
+    quizSliderRO.unobserve(root);
+  }
+  root.querySelectorAll?.(".quiz-slider-host").forEach((node) => {
+    quizSliderRO.unobserve(node);
+  });
+}
+
+function releaseInstantNextFrame(pill) {
+  requestAnimationFrame(() => {
+    if (pill.isConnected) pill.classList.remove("is-instant");
+  });
+}
+
 function syncLiquidSlider(container, activeEl, options = {}) {
   if (!container) return;
   const { key = "", variantClass = "", instant = false, _retried = false } = options;
@@ -207,6 +263,7 @@ function syncLiquidSlider(container, activeEl, options = {}) {
   container.classList.add("quiz-slider-host");
   if (key) container.dataset.sliderKey = key;
   if (variantClass) container.dataset.sliderVariant = variantClass;
+  ensureQuizSliderObserver()?.observe(container);
 
   let pill = container.querySelector(":scope > .quiz-slider-pill");
   const isNewPill = !pill;
@@ -251,8 +308,7 @@ function syncLiquidSlider(container, activeEl, options = {}) {
     pill.classList.add("is-instant");
     pill.classList.remove("is-hidden");
     applyPillRect(pill, rect);
-    void pill.offsetWidth;
-    pill.classList.remove("is-instant");
+    releaseInstantNextFrame(pill);
   } else if ((needsInitialPlace || wasHidden) && prev) {
     pill.classList.add("is-instant");
     pill.classList.remove("is-hidden");
@@ -264,8 +320,7 @@ function syncLiquidSlider(container, activeEl, options = {}) {
     pill.classList.add("is-instant");
     pill.classList.remove("is-hidden");
     applyPillRect(pill, rect);
-    void pill.offsetWidth;
-    pill.classList.remove("is-instant");
+    releaseInstantNextFrame(pill);
   } else {
     pill.classList.remove("is-hidden");
     applyPillRect(pill, rect);
@@ -360,23 +415,49 @@ function isWordChar(ch) {
   return /[\p{L}\p{N}_]/u.test(ch);
 }
 
+function makeRandomSalt() {
+  if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+    const buf = new Uint32Array(2);
+    window.crypto.getRandomValues(buf);
+    return `${buf[0].toString(16)}-${buf[1].toString(16)}`;
+  }
+  return `${Date.now().toString(16)}-${Math.floor(Math.random() * 0xffffffff).toString(16)}`;
+}
+
 function getOrCreateSessionSalt() {
   try {
     const existing = sessionStorage.getItem(saltStorageKey);
     if (existing) return existing;
-    let salt = "";
-    if (window.crypto && typeof window.crypto.getRandomValues === "function") {
-      const buf = new Uint32Array(2);
-      window.crypto.getRandomValues(buf);
-      salt = `${buf[0].toString(16)}-${buf[1].toString(16)}`;
-    } else {
-      salt = `${Date.now().toString(16)}-${Math.floor(Math.random() * 0xffffffff).toString(16)}`;
-    }
+    const salt = makeRandomSalt();
     sessionStorage.setItem(saltStorageKey, salt);
     return salt;
   } catch {
     return `${Date.now().toString(16)}`;
   }
+}
+
+function getOrCreateQuestionShuffleSalt() {
+  try {
+    const existing = sessionStorage.getItem(qSaltStorageKey);
+    if (existing) return existing;
+    const salt = makeRandomSalt();
+    sessionStorage.setItem(qSaltStorageKey, salt);
+    return salt;
+  } catch {
+    return `${Date.now().toString(16)}`;
+  }
+}
+
+function rotateQuestionShuffleSalt() {
+  let next = makeRandomSalt();
+  if (next === questionShuffleSalt) {
+    next = `${next}-r`;
+  }
+  questionShuffleSalt = next;
+  try {
+    sessionStorage.setItem(qSaltStorageKey, next);
+  } catch {}
+  return next;
 }
 
 function hash64(str) {
@@ -552,7 +633,11 @@ function formatRichText(text, tooltips) {
   const frag = document.createDocumentFragment();
   const src = String(text || "");
   if (!src) return frag;
-  const tipEntries = tooltips ? getSortedTooltipEntries(tooltips) : [];
+  const tipEntries = Array.isArray(tooltips)
+    ? tooltips
+    : tooltips
+      ? getSortedTooltipEntries(tooltips)
+      : [];
   const lines = src.split("\n");
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     if (lineIdx > 0) frag.appendChild(document.createElement("br"));
@@ -616,6 +701,7 @@ function showTooltip(btn) {
   if (isMobile) {
     tipPopoverEl.style.left = "";
     tipPopoverEl.style.top = "";
+    tipPopoverEl.style.maxHeight = "";
     if (tipBackdropEl) {
       tipBackdropEl.classList.add("is-open");
       tipBackdropEl.setAttribute("aria-hidden", "false");
@@ -625,15 +711,21 @@ function showTooltip(btn) {
       tipBackdropEl.classList.remove("is-open");
       tipBackdropEl.setAttribute("aria-hidden", "true");
     }
+    const maxH = Math.max(120, window.innerHeight - 24);
+    tipPopoverEl.style.maxHeight = `${maxH}px`;
     const rect = btn.getBoundingClientRect();
     const pw = tipPopoverEl.offsetWidth || 280;
-    const ph = tipPopoverEl.offsetHeight || 96;
+    const ph = Math.min(tipPopoverEl.offsetHeight || 96, maxH);
     let left = rect.left + rect.width / 2 - pw / 2;
     let top = rect.bottom + 8;
     if (left + pw > window.innerWidth - 12) left = window.innerWidth - pw - 12;
     if (left < 12) left = 12;
-    if (top + ph > window.innerHeight - 12 && rect.top - ph - 8 > 12) {
-      top = rect.top - ph - 8;
+    if (top + ph > window.innerHeight - 12) {
+      if (rect.top - ph - 8 >= 12) {
+        top = rect.top - ph - 8;
+      } else {
+        top = Math.max(12, window.innerHeight - ph - 12);
+      }
     }
     tipPopoverEl.style.left = `${Math.round(left)}px`;
     tipPopoverEl.style.top = `${Math.round(top)}px`;
@@ -665,14 +757,23 @@ function applyThemeChoice(id) {
 
 function resolveFontStack(key) {
   if (!key) return FONT_STACKS[0];
-  const lower = String(key).toLowerCase();
+  const lower = String(key).trim().toLowerCase();
+  const aliasId = FONT_ALIASES[lower];
+  if (aliasId) {
+    return FONT_STACKS.find((f) => f[0] === aliasId) || FONT_STACKS[0];
+  }
   return FONT_STACKS.find((f) => f[0].toLowerCase() === lower || f[1].toLowerCase() === lower) || FONT_STACKS[0];
 }
 
 function applyFontChoice(key) {
   const match = resolveFontStack(key);
-  localStorage.setItem("noesis-font-family", match[0]);
+  try {
+    localStorage.setItem("noesis-font-family", match[0]);
+  } catch {}
   document.documentElement.style.setProperty("--font-sans", match[2]);
+  document.documentElement.style.setProperty("--font-letter-spacing", match[3] || "0em");
+  document.documentElement.style.setProperty("--font-word-spacing", match[4] || "0em");
+  requestAnimationFrame(() => syncAllVisibleSlidersInstant());
   return match;
 }
 
@@ -711,12 +812,14 @@ function applyWidthChoice(val) {
     localStorage.setItem("noesis-quiz-width", next);
   } catch {}
   document.documentElement.setAttribute("data-quiz-width", next);
+  requestAnimationFrame(() => syncAllVisibleSlidersInstant());
+  setTimeout(() => syncAllVisibleSlidersInstant(), 260);
   return next;
 }
 
 function updateRangeFill(rangeEl) {
   if (!rangeEl) return;
-  const min = Number(rangeEl.min) || 14;
+  const min = Number(rangeEl.min) || 13;
   const max = Number(rangeEl.max) || 22;
   const val = Number(rangeEl.value) || 16;
   const pct = ((val - min) / Math.max(1, max - min)) * 100;
@@ -805,13 +908,21 @@ function openPicker(triggerEl, title, options, currentVal, onSelect) {
     panel.append(grip, head);
   }
 
-  for (const opt of options) {
+  const optionButtons = [];
+  let activeOptionIdx = Math.max(0, options.findIndex((o) => o.value === currentVal));
+
+  for (let i = 0; i < options.length; i++) {
+    const opt = options[i];
     const isActive = opt.value === currentVal;
     const btn = el("button", `cj-mm-picker-option${isActive ? " is-active" : ""}`);
     btn.type = "button";
     btn.setAttribute("role", "option");
     btn.setAttribute("aria-selected", isActive ? "true" : "false");
-    btn.appendChild(el("span", "", opt.label));
+    const labelSpan = el("span", "", opt.label);
+    if (opt.previewFont) labelSpan.style.fontFamily = opt.previewFont;
+    if (opt.letterSpacing) labelSpan.style.letterSpacing = opt.letterSpacing;
+    if (opt.wordSpacing) labelSpan.style.wordSpacing = opt.wordSpacing;
+    btn.appendChild(labelSpan);
     if (isActive) {
       const checkWrap = el("span", "cj-mm-picker-check");
       checkWrap.setAttribute("aria-hidden", "true");
@@ -821,7 +932,9 @@ function openPicker(triggerEl, title, options, currentVal, onSelect) {
     btn.addEventListener("click", () => {
       closeActivePicker();
       if (typeof onSelect === "function") onSelect(opt.value);
+      triggerEl.focus?.({ preventScroll: true });
     });
+    optionButtons.push(btn);
     panel.appendChild(btn);
   }
 
@@ -830,17 +943,28 @@ function openPicker(triggerEl, title, options, currentVal, onSelect) {
 
   if (!isSheet) {
     const r = triggerEl.getBoundingClientRect();
-    const pw = Math.max(r.width, 230);
+    const maxW = Math.max(180, window.innerWidth - 24);
+    const pw = Math.min(Math.max(r.width, 230), maxW);
     panel.style.width = `${Math.round(pw)}px`;
     let left = Math.min(r.left, window.innerWidth - pw - 12);
     if (left < 12) left = 12;
-    let top = r.bottom + 8;
-    const ph = panel.offsetHeight || 260;
-    if (top + ph > window.innerHeight - 12 && r.top - ph - 8 > 12) {
-      top = r.top - ph - 8;
-    }
+    const spaceBelow = Math.max(0, window.innerHeight - r.bottom - 20);
+    const spaceAbove = Math.max(0, r.top - 20);
+    const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const maxH = Math.max(140, Math.min(340, openAbove ? spaceAbove : spaceBelow));
+    panel.style.maxHeight = `${Math.round(maxH)}px`;
+    const ph = Math.min(panel.scrollHeight || 260, maxH);
+    let top = openAbove ? r.top - ph - 8 : r.bottom + 8;
+    if (top + ph > window.innerHeight - 12) top = window.innerHeight - ph - 12;
+    if (top < 12) top = 12;
     panel.style.left = `${Math.round(left)}px`;
     panel.style.top = `${Math.round(top)}px`;
+  }
+
+  const activeOptEl = optionButtons[activeOptionIdx];
+  if (activeOptEl) {
+    activeOptEl.scrollIntoView({ block: "nearest" });
+    activeOptEl.focus({ preventScroll: true });
   }
 
   const onKey = (ev) => {
@@ -848,15 +972,32 @@ function openPicker(triggerEl, title, options, currentVal, onSelect) {
       ev.preventDefault();
       ev.stopPropagation();
       closeActivePicker();
+      triggerEl.focus?.({ preventScroll: true });
+      return;
+    }
+    if (!optionButtons.length) return;
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp" || ev.key === "Home" || ev.key === "End") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (ev.key === "Home") activeOptionIdx = 0;
+      else if (ev.key === "End") activeOptionIdx = optionButtons.length - 1;
+      else if (ev.key === "ArrowDown") activeOptionIdx = (activeOptionIdx + 1) % optionButtons.length;
+      else activeOptionIdx = (activeOptionIdx - 1 + optionButtons.length) % optionButtons.length;
+      const target = optionButtons[activeOptionIdx];
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest" });
     }
   };
+  const onResize = () => closeActivePicker();
   backdrop.addEventListener("click", closeActivePicker);
   window.addEventListener("keydown", onKey, true);
+  window.addEventListener("resize", onResize, { passive: true });
   activePickerCleanup = () => {
     triggerEl.setAttribute("aria-expanded", "false");
     backdrop.remove();
     panel.remove();
     window.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("resize", onResize);
   };
 }
 
@@ -951,7 +1092,13 @@ function buildActiveQuestions() {
   }
 
   if (state.practiceMistakes) {
-    activeQuestions = mistakeQuestionIds.map((id) => questionMap.get(id)).filter(Boolean);
+    const baseMistakes = mistakeQuestionIds.map((id) => questionMap.get(id)).filter(Boolean);
+    if (state.shuffleQuestions && baseMistakes.length > 1) {
+      const rng = splitmix64(hash64(`${questionShuffleSalt}:${moduleId}:m:${mistakeFilterSectionId || "all"}`));
+      activeQuestions = shuffleArray(baseMistakes, rng);
+    } else {
+      activeQuestions = baseMistakes;
+    }
     if (activeQuestions.length) {
       const sec = mistakeFilterSectionId ? sectionMap.get(mistakeFilterSectionId) : null;
       activeNotice = sec
@@ -964,7 +1111,7 @@ function buildActiveQuestions() {
 
   const baseList = (sectionQuestionsMap.get(state.sectionId) || []).slice();
   if (state.shuffleQuestions && baseList.length > 1) {
-    const rng = splitmix64(hash64(`${sessionSalt}:${moduleId}:q:${state.sectionId}`));
+    const rng = splitmix64(hash64(`${questionShuffleSalt}:${moduleId}:q:${state.sectionId}`));
     activeQuestions = shuffleArray(baseList, rng);
   } else {
     activeQuestions = baseList;
@@ -1151,11 +1298,12 @@ function syncAccordionStates() {
   });
 }
 
-function renderSidebar() {
+function renderSidebar(forceDrawer = false) {
   const totalQ = quizData ? (quizData.questions || []).length : 0;
   if (sidebarTotalEl) sidebarTotalEl.textContent = `${totalQ} soru`;
 
   if (sectionsListEl) {
+    unobserveSliderHostsIn(sectionsListEl);
     sectionsListEl.replaceChildren(buildSectionGroupsDom(false));
     syncLiquidSlider(
       sectionsListEl,
@@ -1163,7 +1311,8 @@ function renderSidebar() {
       { key: "sidebar-desktop", variantClass: "is-sec" },
     );
   }
-  if (drawerSectionsEl) {
+  if (drawerSectionsEl && (forceDrawer || drawerDialog?.open)) {
+    unobserveSliderHostsIn(drawerSectionsEl);
     drawerSectionsEl.replaceChildren(buildSectionGroupsDom(true));
     syncLiquidSlider(
       drawerSectionsEl,
@@ -1254,17 +1403,19 @@ function computeSectionStats(sec) {
 }
 
 function buildRadarSvg(statsList) {
-  const cx = 140;
-  const cy = 122;
-  const maxRadius = 64;
-  const offsetRadius = 84;
   const n = statsList.length;
   const isDense = n > 10;
+  const vbW = isDense ? 304 : 280;
+  const vbH = isDense ? 264 : 244;
+  const cx = vbW / 2;
+  const cy = vbH / 2;
+  const maxRadius = 64;
+  const offsetRadius = n > 14 ? 92 : n > 10 ? 88 : 84;
 
   const svg = svgEl("svg", {
-    viewBox: "0 0 280 244",
-    width: "280",
-    height: "244",
+    viewBox: `0 0 ${vbW} ${vbH}`,
+    width: String(vbW),
+    height: String(vbH),
     preserveAspectRatio: "xMidYMid meet",
     class: isDense ? "quiz-radar-svg is-dense" : "quiz-radar-svg",
     role: "img",
@@ -1432,12 +1583,13 @@ function buildMapCardOnly() {
   mapCard.appendChild(legend);
 
   const grid = el("div", "quiz-map-grid");
+  const clampedCurrent = total > 0 ? Math.min(Math.max(0, state.currentIndex), total - 1) : 0;
   for (let i = 0; i < total; i++) {
     const q = activeQuestions[i];
     const rec = ansMap[q.id];
     let cls = "quiz-map-cell";
     let badgeChar = "";
-    if (i === state.currentIndex && !isFinished) cls += " is-current";
+    if (i === clampedCurrent && !isFinished) cls += " is-current";
     if (rec) {
       if (showResultsInMap) {
         cls += rec.isCorrect ? " is-ok" : " is-err";
@@ -1687,6 +1839,7 @@ function renderMapDialogBody() {
       b.setAttribute("aria-selected", String(isAct));
     });
   }
+  unobserveSliderHostsIn(mapDrawerContentEl);
   mapDrawerContentEl.replaceChildren(
     activeMapTab === 0 ? buildMapCardOnly() : buildAnalyticsCardOnly(false),
   );
@@ -1703,6 +1856,7 @@ function renderMapDialogBody() {
 
 function renderRightPanels() {
   if (rightContentEl) {
+    unobserveSliderHostsIn(rightContentEl);
     rightContentEl.replaceChildren(buildMapCardOnly());
     const railGrid = rightContentEl.querySelector(".quiz-map-grid");
     if (railGrid) {
@@ -2040,9 +2194,7 @@ function submitAnswer(question, option) {
     state.answers[question.id] = record;
   }
 
-  if (!isSimSession() && !state.practiceMistakes) {
-    saveState();
-  } else if (state.practiceMistakes) {
+  if (!isSimSession()) {
     saveState();
   }
 
@@ -2125,16 +2277,6 @@ function renderStage() {
 
   const ansMap = currentAnswerMap();
   const isExamFlow = isExamFlowActive();
-  const currentSec = sectionMap.get(state.sectionId);
-  const sectionTitle = simRetryMode
-    ? "Simülasyon Yanlışları"
-    : state.inSimulation
-      ? "Sınav Simülasyonu"
-      : state.practiceMistakes
-        ? (mistakeFilterSectionId && sectionMap.get(mistakeFilterSectionId)
-          ? `${sectionMap.get(mistakeFilterSectionId).short_title || sectionMap.get(mistakeFilterSectionId).title} — Yanlışlar`
-          : "Yanlışlarım")
-        : (currentSec ? currentSec.title : quizData.title);
 
   if (activeNotice) {
     stageEl.appendChild(el("div", `quiz-mode-notice${activeNoticeIsInfo ? " is-info" : ""}`, activeNotice));
@@ -2146,12 +2288,16 @@ function renderStage() {
   const displayOptions = getDisplayOptions(question);
   const tooltips = question.tooltips && typeof question.tooltips === "object" ? question.tooltips : {};
   const tooltipEntries = getSortedTooltipEntries(tooltips);
+  const activeTipEntries = tooltipEntries.length ? tooltipEntries : null;
 
   const card = el("article", "quiz-card glass-surface");
   const cardMeta = el("div", "quiz-card-meta");
   const badges = el("div", "quiz-q-badges");
   if (question.highlighted) {
     badges.appendChild(el("span", "quiz-q-pill is-core", "Önemli"));
+  }
+  if (state.shuffleQuestions && !isSimSession() && activeQuestions.length > 1) {
+    badges.appendChild(el("span", "quiz-q-pill", "Karışık sıra"));
   }
   if (isExamFlow) {
     badges.appendChild(el("span", "quiz-q-pill is-mode", state.inSimulation ? "Simülasyon" : "Sınav Modu"));
@@ -2194,7 +2340,7 @@ function renderStage() {
   }
 
   const stemEl = el("h2", "quiz-stem");
-  stemEl.appendChild(formatRichText(question.stem, tooltipEntries.length ? tooltips : null));
+  stemEl.appendChild(formatRichText(question.stem, activeTipEntries));
   card.appendChild(stemEl);
 
   const optsList = el("div", "quiz-options-list");
@@ -2251,9 +2397,9 @@ function renderStage() {
 
     let inlineExpEl = null;
     if (revealResult && opt.is_correct && hasExp) {
-      inlineExpEl = buildInlineExpNode("is-correct", "DOĞRU CEVAP", opt.explanation, tooltipEntries.length ? tooltips : null);
+      inlineExpEl = buildInlineExpNode("is-correct", "DOĞRU CEVAP", opt.explanation, activeTipEntries);
     } else if (revealResult && isChosen && !opt.is_correct && hasExp) {
-      inlineExpEl = buildInlineExpNode("is-wrong", "YANLIŞ CEVAP", opt.explanation, tooltipEntries.length ? tooltips : null);
+      inlineExpEl = buildInlineExpNode("is-wrong", "YANLIŞ CEVAP", opt.explanation, activeTipEntries);
     } else if (isDistractor && hasExp) {
       const makeEyeIcon = (open) => {
         const s = svgEl("svg", {
@@ -2307,7 +2453,7 @@ function renderStage() {
           syncEyeBtn(true);
           if (!existingExp) {
             optCard.appendChild(
-              buildInlineExpNode("is-neutral", "NEDEN YANLIŞ?", opt.explanation, tooltipEntries.length ? tooltips : null),
+              buildInlineExpNode("is-neutral", "NEDEN YANLIŞ?", opt.explanation, activeTipEntries),
             );
           }
         }
@@ -2315,7 +2461,7 @@ function renderStage() {
       optRow.appendChild(toggleExpBtn);
 
       if (isDistractorOpen) {
-        inlineExpEl = buildInlineExpNode("is-neutral", "NEDEN YANLIŞ?", opt.explanation, tooltipEntries.length ? tooltips : null);
+        inlineExpEl = buildInlineExpNode("is-neutral", "NEDEN YANLIŞ?", opt.explanation, activeTipEntries);
       }
     }
 
@@ -2327,7 +2473,7 @@ function renderStage() {
 
   if (revealResult && question.overall_explanation && question.overall_explanation.trim()) {
     card.appendChild(
-      buildOverallExplanationCard(question.overall_explanation, tooltipEntries.length ? tooltips : null),
+      buildOverallExplanationCard(question.overall_explanation, activeTipEntries),
     );
   }
 
@@ -2471,14 +2617,18 @@ function openSimDialog() {
   const fieldRow = el("div", "quiz-field-row");
   const totalField = el("div", "quiz-field");
   const totalLabel = el("label", "", "Toplam Soru");
+  totalLabel.htmlFor = "quiz-sim-total-input";
   const totalInput = el("input", "liquid-input");
+  totalInput.id = "quiz-sim-total-input";
   totalInput.type = "number";
   totalInput.min = "1";
   totalField.append(totalLabel, totalInput);
 
   const coreField = el("div", "quiz-field");
   const coreLabel = el("label", "", "Çekirdek Soru");
+  coreLabel.htmlFor = "quiz-sim-core-input";
   const coreInput = el("input", "liquid-input");
+  coreInput.id = "quiz-sim-core-input";
   coreInput.type = "number";
   coreInput.min = "0";
   coreField.append(coreLabel, coreInput);
@@ -2659,12 +2809,14 @@ function openSimDialog() {
   coreInput.addEventListener("input", () => syncBounds(false));
 
   const seedField = el("div", "quiz-field");
-  seedField.appendChild(el("label", "", "Rastgelelik Tohumu (opsiyonel)"));
+  const seedLabel = el("label", "", "Rastgelelik Tohumu (opsiyonel)");
+  seedLabel.htmlFor = "quiz-sim-seed-input";
   const seedInput = el("input", "liquid-input");
+  seedInput.id = "quiz-sim-seed-input";
   seedInput.type = "text";
   seedInput.placeholder = "Boş bırakılırsa oturuma özel rastgele";
   seedInput.value = simSeedValue;
-  seedField.appendChild(seedInput);
+  seedField.append(seedLabel, seedInput);
 
   const shuffleRow = el("label", "setting-row");
   const shuffleText = el("div", "setting-row-text");
@@ -2719,6 +2871,7 @@ function renderSettingsBody() {
   settingsBodyEl.classList.remove("is-switching");
   void settingsBodyEl.offsetWidth;
   settingsBodyEl.classList.add("is-switching");
+  unobserveSliderHostsIn(settingsBodyEl);
   settingsBodyEl.replaceChildren();
 
   if (activeSettingsTab === 0) {
@@ -2801,36 +2954,102 @@ function renderSettingsBody() {
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = Boolean(checked);
-      cb.addEventListener("change", () => onChange(cb.checked));
+      cb.addEventListener("change", () => onChange(cb.checked, cb));
       sw.append(cb, el("span", "liquid-switch-track"));
       row.append(txt, sw);
-      return row;
+      return { row, cb };
     };
 
-    settingsBodyEl.appendChild(
-      makeToggle("Şıkları Karıştır", "Çalışma sırasında seçenek sırasını oturum boyunca sabit şekilde karıştırır.", state.shuffleOptions, (v) => {
+    const optShuffleToggle = makeToggle(
+      "Şıkları Karıştır",
+      "Çalışma sırasında seçenek sırasını oturum boyunca sabit şekilde karıştırır.",
+      state.shuffleOptions,
+      (v) => {
+        clearAutoAdvance();
         state.shuffleOptions = v;
         saveState();
         renderStage();
-      }),
+      },
     );
-    settingsBodyEl.appendChild(
-      makeToggle("Soruları Karıştır", "Bölüm içindeki soru sırasını oturum boyunca karıştırır.", state.shuffleQuestions, (v) => {
+    settingsBodyEl.appendChild(optShuffleToggle.row);
+
+    const shuffleNote = el("div", "quiz-shuffle-meta");
+    const shuffleStatusEl = el("span", "quiz-shuffle-status");
+    const reshuffleBtn = el("button", "quiz-chip-btn", "Yeniden Karıştır");
+    reshuffleBtn.type = "button";
+
+    const syncShuffleStatus = (customText = "") => {
+      if (isSimSession()) {
+        shuffleStatusEl.textContent = "Simülasyonda soru sırası simülasyon tohumuyla yönetilir.";
+        reshuffleBtn.disabled = true;
+      } else if (activeQuestions.length <= 1) {
+        shuffleStatusEl.textContent = "Bu bölümde karıştırılacak birden fazla soru yok.";
+        reshuffleBtn.disabled = true;
+      } else if (customText) {
+        shuffleStatusEl.textContent = customText;
+        reshuffleBtn.disabled = false;
+      } else {
+        shuffleStatusEl.textContent = state.shuffleQuestions
+          ? "Karışık soru sırası aktif."
+          : "Orijinal soru sırası aktif.";
+        reshuffleBtn.disabled = false;
+      }
+    };
+
+    const qShuffleToggle = makeToggle(
+      "Soruları Karıştır",
+      "Bölüm ve yanlışlar modundaki soru sırasını karıştırır.",
+      state.shuffleQuestions,
+      (v) => {
+        clearAutoAdvance();
         state.shuffleQuestions = v;
-        state.currentIndex = 0;
-        focusedOptionIdx = -1;
+        if (!isSimSession()) {
+          if (v) rotateQuestionShuffleSalt();
+          examFinished = false;
+          state.currentIndex = 0;
+          focusedOptionIdx = -1;
+          clearMapSliderMemory();
+        }
         saveState();
         buildActiveQuestions();
         renderAll();
-      }),
+        syncShuffleStatus(
+          !isSimSession() && activeQuestions.length > 1
+            ? (v ? "Sorular karıştırıldı." : "Orijinal sıra geri yüklendi.")
+            : "",
+        );
+      },
     );
-    settingsBodyEl.appendChild(
-      makeToggle("Otomatik İlerleme", "Anında modda doğru cevaptan 1,8 sn sonra sonraki soruya geçer.", state.autoAdvance, (v) => {
+    reshuffleBtn.addEventListener("click", () => {
+      if (isSimSession() || activeQuestions.length <= 1) return;
+      clearAutoAdvance();
+      state.shuffleQuestions = true;
+      qShuffleToggle.cb.checked = true;
+      rotateQuestionShuffleSalt();
+      examFinished = false;
+      state.currentIndex = 0;
+      focusedOptionIdx = -1;
+      clearMapSliderMemory();
+      saveState();
+      buildActiveQuestions();
+      renderAll();
+      syncShuffleStatus("Soru sırası yeniden karıştırıldı.");
+    });
+    shuffleNote.append(shuffleStatusEl, reshuffleBtn);
+    syncShuffleStatus();
+    settingsBodyEl.append(qShuffleToggle.row, shuffleNote);
+
+    const autoAdvToggle = makeToggle(
+      "Otomatik İlerleme",
+      "Anında modda doğru cevaptan 1,8 sn sonra sonraki soruya geçer.",
+      state.autoAdvance,
+      (v) => {
         state.autoAdvance = v;
         if (!v) clearAutoAdvance();
         saveState();
-      }),
+      },
     );
+    settingsBodyEl.appendChild(autoAdvToggle.row);
 
     const resetCard = el("div", "setting-card");
     resetCard.appendChild(el("span", "setting-card-label", "İlerleme Yönetimi"));
@@ -2902,7 +3121,7 @@ function renderSettingsBody() {
     return;
   }
 
-  const curFontMatch = resolveFontStack(localStorage.getItem("noesis-font-family") || "Plus Jakarta Sans");
+  const curFontMatch = resolveFontStack(localStorage.getItem("noesis-font-family") || "system-sans");
   const rawSize = parseInt(localStorage.getItem("noesis-font-size") || "", 10)
     || parseInt(getComputedStyle(document.documentElement).getPropertyValue("--base-font-size"), 10);
   const curSize = Number.isFinite(rawSize) ? Math.min(22, Math.max(13, rawSize)) : 16;
@@ -2910,62 +3129,39 @@ function renderSettingsBody() {
   const normLh = rawLhStored === "1.5" ? "1.45" : rawLhStored === "1.9" ? "1.95" : rawLhStored;
   const curLh = ["1.45", "1.7", "1.95"].includes(normLh) ? normLh : "1.7";
 
-  const previewCard = el("div", "setting-card typo-preview");
-  const previewLabel = el("small", "", "Önizleme");
+  const typoStack = el("div", "typo-sheet-stack");
+  const previewCard = el("div", "typo-preview-card");
+  const previewLabel = el("small", "", "Canlı Önizleme");
   const previewText = el(
     "p",
     "",
     "Soru içerikleri ve şık açıklamaları; Türkçe karakter desteği (İ, ı, ğ, ş, ö, ü, ç), seçili yazı tipi, boyut ve satır yüksekliğiyle anlık olarak görüntülenir.",
   );
-  const syncPreview = (fontStack, sizePx, lh) => {
-    previewText.style.fontFamily = fontStack;
+  const syncPreview = (fontEntry, sizePx, lh) => {
+    previewText.style.fontFamily = fontEntry[2];
+    previewText.style.letterSpacing = fontEntry[3] || "0em";
+    previewText.style.wordSpacing = fontEntry[4] || "0em";
     previewText.style.fontSize = `${sizePx}px`;
     previewText.style.lineHeight = String(lh);
   };
-  let activeFontVal = curFontMatch[0];
-  let activeFontStack = curFontMatch[2];
+  let activeFontMatch = curFontMatch;
   let activeSizeVal = curSize;
   let activeLhVal = curLh;
-  syncPreview(activeFontStack, activeSizeVal, activeLhVal);
+  syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
   previewCard.append(previewLabel, previewText);
 
-  const fontCard = el("div", "setting-card");
-  const fontHead = el("div", "setting-card-head");
-  const fontBadge = el("span", "setting-card-badge", curFontMatch[1]);
-  fontHead.append(el("span", "setting-card-label", "Yazı Tipi"), fontBadge);
-  const fontSlot = el("div", "cj-mm-picker-slot");
-  const fontAnchor = el("div", "cj-mm-picker-anchor");
-  const fontTrigger = el("button", "cj-mm-picker-trigger");
-  fontTrigger.type = "button";
-  fontTrigger.setAttribute("aria-haspopup", "listbox");
-  fontTrigger.setAttribute("aria-expanded", "false");
-  const fontTriggerText = el("span", "", curFontMatch[1]);
-  fontTrigger.append(fontTriggerText, createPickerChevronSvg());
-  const pickerOptions = FONT_STACKS.map(([value, label]) => ({ value, label }));
-  fontTrigger.addEventListener("click", (e) => {
-    e.stopPropagation();
-    openPicker(fontTrigger, "Yazı Tipi", pickerOptions, activeFontVal, (nextKey) => {
-      const match = applyFontChoice(nextKey);
-      activeFontVal = match[0];
-      activeFontStack = match[2];
-      fontBadge.textContent = match[1];
-      fontTriggerText.textContent = match[1];
-      syncPreview(activeFontStack, activeSizeVal, activeLhVal);
-    });
-  });
-  fontAnchor.appendChild(fontTrigger);
-  fontSlot.appendChild(fontAnchor);
-  fontCard.append(fontHead, fontSlot);
-  settingsBodyEl.appendChild(fontCard);
-
-  const sizeCard = el("div", "setting-card");
-  const sizeHead = el("div", "setting-card-head");
-  const sizeBadge = el("span", "setting-card-badge", `${curSize}px`);
-  sizeHead.append(el("span", "setting-card-label", "Yazı Boyutu"), sizeBadge);
-  const stepperRow = el("div", "font-size-stepper");
-  const decBtn = el("button", "stepper-btn", "A−");
+  const sizeGroup = el("div", "typo-group");
+  const sizeHead = el("div", "typo-group-head");
+  const sizeBadge = el("span", "typo-pill-badge", `${curSize} pt`);
+  sizeHead.append(el("span", "typo-group-label", "Yazı Boyutu"), sizeBadge);
+  const stepperRow = el("div", "typo-stepper");
+  const decBtn = el("button", "typo-stepper-btn", "A−");
   decBtn.type = "button";
   decBtn.setAttribute("aria-label", "Yazı boyutunu küçült");
+  const rangeWrap = el("div", "typo-range-wrap");
+  const ticksEl = el("div", "typo-range-ticks");
+  ticksEl.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 10; i++) ticksEl.appendChild(el("span"));
   const range = el("input", "liquid-range");
   range.type = "range";
   range.min = "13";
@@ -2973,7 +3169,8 @@ function renderSettingsBody() {
   range.step = "1";
   range.value = String(curSize);
   range.setAttribute("aria-label", "Yazı Boyutu");
-  const incBtn = el("button", "stepper-btn", "A+");
+  rangeWrap.append(ticksEl, range);
+  const incBtn = el("button", "typo-stepper-btn", "A+");
   incBtn.type = "button";
   incBtn.setAttribute("aria-label", "Yazı boyutunu büyüt");
   updateRangeFill(range);
@@ -2981,27 +3178,26 @@ function renderSettingsBody() {
     const next = applyFontSizeChoice(px);
     activeSizeVal = next;
     range.value = String(next);
-    sizeBadge.textContent = `${next}px`;
+    sizeBadge.textContent = `${next} pt`;
     updateRangeFill(range);
-    syncPreview(activeFontStack, activeSizeVal, activeLhVal);
+    syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
   };
   range.addEventListener("input", () => setSizeVal(parseInt(range.value, 10)));
   decBtn.addEventListener("click", () => setSizeVal(activeSizeVal - 1));
   incBtn.addEventListener("click", () => setSizeVal(activeSizeVal + 1));
-  stepperRow.append(decBtn, range, incBtn);
-  sizeCard.append(sizeHead, stepperRow);
-  settingsBodyEl.appendChild(sizeCard);
+  stepperRow.append(decBtn, rangeWrap, incBtn);
+  sizeGroup.append(sizeHead, stepperRow);
+  typoStack.appendChild(sizeGroup);
 
-  const lhCard = el("div", "setting-card");
-  const lhHead = el("div", "setting-card-head");
-  const lhBadge = el("span", "setting-card-badge", curLh);
-  lhHead.append(el("span", "setting-card-label", "Satır Aralığı"), lhBadge);
+  const lhGroup = el("div", "typo-group");
+  const lhHead = el("div", "typo-group-head");
+  lhHead.append(el("span", "typo-group-label", "Satır Aralığı"));
   const lhRow = el("div", "lh-segment quiz-lh-row");
   lhRow.setAttribute("role", "group");
   lhRow.setAttribute("aria-label", "Satır Aralığı");
   const lhChoices = [
     ["1.45", "Sıkı (1.45)"],
-    ["1.7", "Dengeli (1.70)"],
+    ["1.7", "Rahat (1.70)"],
     ["1.95", "Geniş (1.95)"],
   ];
   const lhButtons = [];
@@ -3016,7 +3212,6 @@ function renderSettingsBody() {
     btn.addEventListener("click", () => {
       const nextLh = applyLineHeightChoice(val);
       activeLhVal = nextLh;
-      lhBadge.textContent = nextLh;
       let nextBtn = null;
       for (const b of lhButtons) {
         const isBtnAct = b.dataset.lh === nextLh;
@@ -3025,14 +3220,13 @@ function renderSettingsBody() {
         if (isBtnAct) nextBtn = b;
       }
       syncLiquidSlider(lhRow, nextBtn, { key: "settings-lh" });
-      syncPreview(activeFontStack, activeSizeVal, activeLhVal);
+      syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
     });
     lhButtons.push(btn);
     lhRow.appendChild(btn);
   }
-  lhCard.append(lhHead, lhRow);
-  settingsBodyEl.appendChild(lhCard);
-  syncLiquidSlider(lhRow, activeLhBtn, { key: "settings-lh", instant: true });
+  lhGroup.append(lhHead, lhRow);
+  typoStack.appendChild(lhGroup);
 
   const curWidth = (() => {
     try {
@@ -3042,14 +3236,12 @@ function renderSettingsBody() {
       return "balanced";
     }
   })();
-  const widthLabelFor = (val) => (WIDTH_PRESETS.find(([k]) => k === val) || WIDTH_PRESETS[1])[1];
-  const widthCard = el("div", "setting-card");
-  const widthHead = el("div", "setting-card-head");
-  const widthBadge = el("span", "setting-card-badge", widthLabelFor(curWidth));
-  widthHead.append(el("span", "setting-card-label", "Soru Alanı Genişliği"), widthBadge);
+  const widthGroup = el("div", "typo-group");
+  const widthHead = el("div", "typo-group-head");
+  widthHead.append(el("span", "typo-group-label", "Metin Genişliği"));
   const widthRow = el("div", "lh-segment cols-4");
   widthRow.setAttribute("role", "group");
-  widthRow.setAttribute("aria-label", "Soru Alanı Genişliği");
+  widthRow.setAttribute("aria-label", "Metin Genişliği");
   const widthButtons = [];
   let activeWidthBtn = null;
   for (const [val, label] of WIDTH_PRESETS) {
@@ -3061,7 +3253,6 @@ function renderSettingsBody() {
     if (isAct) activeWidthBtn = btn;
     btn.addEventListener("click", () => {
       const nextWidth = applyWidthChoice(val);
-      widthBadge.textContent = widthLabelFor(nextWidth);
       let nextBtn = null;
       for (const b of widthButtons) {
         const isBtnAct = b.dataset.quizWidth === nextWidth;
@@ -3074,11 +3265,49 @@ function renderSettingsBody() {
     widthButtons.push(btn);
     widthRow.appendChild(btn);
   }
-  widthCard.append(widthHead, widthRow);
-  settingsBodyEl.appendChild(widthCard);
-  syncLiquidSlider(widthRow, activeWidthBtn, { key: "settings-width", instant: true });
+  widthGroup.append(widthHead, widthRow);
+  typoStack.appendChild(widthGroup);
 
-  settingsBodyEl.appendChild(previewCard);
+  const fontGroup = el("div", "typo-group");
+  const fontHead = el("div", "typo-group-head");
+  const fontBadge = el("span", "typo-pill-badge", curFontMatch[1]);
+  fontHead.append(el("span", "typo-group-label", "Yazı Tipi"), fontBadge);
+  const fontSlot = el("div", "cj-mm-picker-slot");
+  const fontAnchor = el("div", "cj-mm-picker-anchor");
+  const fontTrigger = el("button", "cj-mm-picker-trigger");
+  fontTrigger.type = "button";
+  fontTrigger.setAttribute("aria-haspopup", "listbox");
+  fontTrigger.setAttribute("aria-expanded", "false");
+  const fontTriggerText = el("span", "", curFontMatch[1]);
+  fontTriggerText.style.fontFamily = curFontMatch[2];
+  fontTrigger.append(fontTriggerText, createPickerChevronSvg());
+  const pickerOptions = FONT_STACKS.map(([value, label, previewFont, letterSpacing, wordSpacing]) => ({
+    value,
+    label,
+    previewFont,
+    letterSpacing,
+    wordSpacing,
+  }));
+  fontTrigger.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openPicker(fontTrigger, "Yazı Tipi", pickerOptions, activeFontMatch[0], (nextKey) => {
+      const match = applyFontChoice(nextKey);
+      activeFontMatch = match;
+      fontBadge.textContent = match[1];
+      fontTriggerText.textContent = match[1];
+      fontTriggerText.style.fontFamily = match[2];
+      syncPreview(activeFontMatch, activeSizeVal, activeLhVal);
+    });
+  });
+  fontAnchor.appendChild(fontTrigger);
+  fontSlot.appendChild(fontAnchor);
+  fontGroup.append(fontHead, fontSlot);
+  typoStack.appendChild(fontGroup);
+
+  typoStack.appendChild(previewCard);
+  settingsBodyEl.appendChild(typoStack);
+  syncLiquidSlider(lhRow, activeLhBtn, { key: "settings-lh", instant: true });
+  syncLiquidSlider(widthRow, activeWidthBtn, { key: "settings-width", instant: true });
 }
 
 function openSettingsDialog() {
@@ -3145,13 +3374,19 @@ function wireEvents() {
     if (typeof fn === "function") fn();
   });
 
+  settingsDialog?.addEventListener("cancel", (ev) => {
+    if (activePickerCleanup) {
+      ev.preventDefault();
+      closeActivePicker();
+    }
+  });
   settingsDialog?.addEventListener("close", closeActivePicker);
 
   tipCloseBtn?.addEventListener("click", hideTooltip);
   tipBackdropEl?.addEventListener("click", hideTooltip);
 
   drawerBtn?.addEventListener("click", () => {
-    renderSidebar();
+    renderSidebar(true);
     drawerDialog?.showModal();
   });
 
@@ -3262,6 +3497,21 @@ function wireEvents() {
       document.documentElement.setAttribute("saved-theme", e.newValue);
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute("content", THEME_META_COLORS[e.newValue]);
+    } else if (e.key === "noesis-font-family" && e.newValue) {
+      const match = resolveFontStack(e.newValue);
+      document.documentElement.style.setProperty("--font-sans", match[2]);
+      document.documentElement.style.setProperty("--font-letter-spacing", match[3] || "0em");
+      document.documentElement.style.setProperty("--font-word-spacing", match[4] || "0em");
+      requestAnimationFrame(() => syncAllVisibleSlidersInstant());
+    } else if (e.key === "noesis-font-size" && e.newValue) {
+      document.documentElement.style.setProperty("--base-font-size", e.newValue);
+    } else if (e.key === "noesis-line-height" && e.newValue) {
+      document.documentElement.style.setProperty("--line-height", e.newValue);
+    } else if (e.key === "noesis-quiz-width" && e.newValue) {
+      if (WIDTH_PRESETS.some(([k]) => k === e.newValue)) {
+        document.documentElement.setAttribute("data-quiz-width", e.newValue);
+        requestAnimationFrame(() => syncAllVisibleSlidersInstant());
+      }
     }
   });
 
@@ -3393,6 +3643,7 @@ function wireEvents() {
 
 async function init() {
   sessionSalt = getOrCreateSessionSalt();
+  questionShuffleSalt = getOrCreateQuestionShuffleSalt();
   loadState();
   try {
     const savedFont = localStorage.getItem("noesis-font-family");

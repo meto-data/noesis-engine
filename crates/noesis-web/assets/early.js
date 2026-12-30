@@ -55,8 +55,22 @@
   if (localStorage.getItem("noesis-auto-expand") === "false") {
     document.documentElement.classList.add("noesis-no-auto-expand");
   }
+  const offlineFonts = {
+    "system-sans": '"Plus Jakarta Sans", "Adwaita Sans", "Inter", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif',
+    "open-sans": '"Open Sans", "Cantarell", "Source Sans 3", "Noto Sans", "Segoe UI", sans-serif',
+    "montserrat": '"Montserrat", "URW Gothic", "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif',
+    "liberation-sans": '"Liberation Sans", "Nimbus Sans", "Helvetica Neue", Arial, sans-serif',
+    "dejavu-sans": '"DejaVu Sans", "Verdana", "Geneva", "Atkinson Hyperlegible", sans-serif',
+    "bookerly": '"Bookerly", "Literata", "Charter", "Palatino Linotype", "P052", Georgia, serif',
+    "noto-serif": '"Noto Serif", "Lora", Georgia, "Droid Serif", serif',
+    "liberation-serif": '"Liberation Serif", "Nimbus Roman", "Times New Roman", Times, serif',
+    "dejavu-serif": '"DejaVu Serif", "URW Bookman", "Bookman Old Style", Georgia, serif',
+    "jetbrains-mono": '"JetBrains Mono", "Fira Code", "Source Code Pro", "Liberation Mono", "DejaVu Sans Mono", "SFMono-Regular", Consolas, monospace',
+  };
   const ff = localStorage.getItem("noesis-font-family");
-  if (ff && ff !== "Plus Jakarta Sans") {
+  if (ff && offlineFonts[ff]) {
+    document.documentElement.style.setProperty("--font-sans", offlineFonts[ff]);
+  } else if (ff && ff !== "Plus Jakarta Sans") {
     document.documentElement.style.setProperty("--font-sans", `"${ff}", "Plus Jakarta Sans", sans-serif`);
     const injectFont = () => {
       if (!document.head || document.getElementById("dynamic-google-font")) return;

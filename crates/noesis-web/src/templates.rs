@@ -140,17 +140,35 @@ pub fn build_breadcrumbs(
     crumbs
 }
 
+pub struct SubfolderEntry {
+    pub slug: String,
+    pub title: String,
+    pub total_notes: usize,
+}
+
+#[derive(Default)]
+pub struct FolderListing<'a> {
+    pub subfolders: Vec<SubfolderEntry>,
+    pub direct_notes: Vec<&'a ParsedNote>,
+}
+
+impl FolderListing<'_> {
+    pub fn is_empty(&self) -> bool {
+        self.subfolders.is_empty() && self.direct_notes.is_empty()
+    }
+}
+
 pub fn render_content_page(
     note: &ParsedNote,
     ctx: &RenderContext<'_>,
     cfg: &SiteConfig,
     compiled_modules: &[(Regex, &ModuleDef)],
-    child_entries: &[&ParsedNote],
+    listing: &FolderListing<'_>,
     shell: &ShellData<'_>,
 ) -> String {
     let mut article_html = render_note_article(note, ctx);
-    if !child_entries.is_empty() {
-        article_html.push_str(&render_folder_listing_html(child_entries, &cfg.base_path));
+    if !listing.is_empty() {
+        article_html.push_str(&render_folder_listing_html(listing, &cfg.base_path));
     }
     let mut toc_html = String::new();
     if !note.headings.is_empty() {
@@ -303,15 +321,42 @@ fn render_module_banner(m: &ModuleDef, base_prefix: &str) -> String {
     )
 }
 
-fn render_folder_listing_html(entries: &[&ParsedNote], base_path: &str) -> String {
-    let mut sorted = entries.to_vec();
-    sorted.sort_by(|a, b| cmp_turkish_natural(&a.title, &b.title));
+fn render_folder_listing_html(listing: &FolderListing<'_>, base_path: &str) -> String {
+    let mut sorted_folders: Vec<&SubfolderEntry> = listing.subfolders.iter().collect();
+    sorted_folders.sort_by(|a, b| cmp_turkish_natural(&a.title, &b.title));
+    let mut sorted_notes = listing.direct_notes.clone();
+    sorted_notes.sort_by(|a, b| cmp_turkish_natural(&a.title, &b.title));
+
+    let count_text = match (sorted_folders.len(), sorted_notes.len()) {
+        (f, 0) if f > 0 => format!("Bu klasörde {f} alt klasör bulunuyor."),
+        (0, n) => format!("Bu klasörde {n} not bulunuyor."),
+        (f, n) => format!("Bu klasörde {f} alt klasör ve {n} not bulunuyor."),
+    };
+
     let mut body = String::from("<div class=\"folder-summary\"><p class=\"folder-count\">");
-    body.push_str(&format!(
-        "Bu klasörde {} not bulunuyor.</p><ul class=\"section-ul\">",
-        sorted.len()
-    ));
-    for n in sorted {
+    body.push_str(&count_text);
+    body.push_str("</p><ul class=\"section-ul\">");
+
+    for sf in sorted_folders {
+        let href = format!(
+            "{}/{}/",
+            base_path.trim_end_matches('/'),
+            sf.slug.trim_matches('/')
+        );
+        body.push_str(
+            "<li class=\"section-li glass-row is-folder\"><a class=\"internal section-link folder-link\" data-no-popover=\"true\" href=\"",
+        );
+        escape_html(&href, &mut body);
+        body.push_str("\" data-slug=\"");
+        escape_html(&format!("{}/index", sf.slug), &mut body);
+        body.push_str("\"><svg class=\"folder-row-icon\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg><span>");
+        escape_html(&sf.title, &mut body);
+        body.push_str("</span></a><span class=\"section-meta folder-badge\">");
+        body.push_str(&format!("{} not", sf.total_notes));
+        body.push_str("</span></li>");
+    }
+
+    for n in sorted_notes {
         let href = href_for_slug(base_path, &n.slug);
         body.push_str(
             "<li class=\"section-li glass-row\"><a class=\"internal section-link\" data-no-popover=\"true\" href=\"",
@@ -336,12 +381,12 @@ fn render_folder_listing_html(entries: &[&ParsedNote], base_path: &str) -> Strin
 pub fn render_folder_page(
     folder_slug: &str,
     folder_title: &str,
-    entries: &[&ParsedNote],
+    listing: &FolderListing<'_>,
     cfg: &SiteConfig,
     compiled_modules: &[(Regex, &ModuleDef)],
     shell: &ShellData<'_>,
 ) -> String {
-    let body = render_folder_listing_html(entries, &cfg.base_path);
+    let body = render_folder_listing_html(listing, &cfg.base_path);
     let module_banner_html = match_module(folder_slug, compiled_modules)
         .map(|m| render_module_banner(m, &cfg.base_path))
         .unwrap_or_default();

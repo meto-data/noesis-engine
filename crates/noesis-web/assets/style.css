@@ -1416,6 +1416,11 @@ html.noesis-code-collapsible .code-expand-btn { display: block; }
 }
 .section-link { font-weight: 600; text-decoration: none; color: var(--ink-primary); }
 .section-link:hover { color: var(--accent-link); }
+.folder-link { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.folder-row-icon { flex-shrink: 0; color: var(--accent-link); }
+.glass-row.is-folder { transition: border-color 0.18s ease, background 0.18s ease, transform 0.12s ease; }
+.glass-row.is-folder:hover { border-color: var(--halo-rim); background: var(--glass-card); }
+.folder-badge { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent-link) 11%, var(--glass-subtle)); border: 1px solid color-mix(in srgb, var(--accent-link) 20%, var(--rim-bottom)); color: var(--accent-link); font-weight: 700; font-variant-numeric: tabular-nums; }
 .section-meta { font-size: 0.8rem; color: var(--ink-secondary); white-space: nowrap; }
 .tag-index-grid { display: flex; flex-wrap: wrap; gap: 10px; }
 .tag-card { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; font-weight: 600; font-size: 0.88rem; }
@@ -2025,13 +2030,127 @@ dialog.liquid-dialog::backdrop {
   padding: 14px 16px;
   border-radius: 16px;
   background: var(--glass-card);
-  border: 1px dashed var(--rim-bottom);
+  border: 1px solid var(--rim-bottom);
   font-family: var(--font-sans);
   font-size: var(--base-font-size);
   line-height: var(--line-height);
   color: var(--ink-primary);
 }
 .typo-preview small { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-secondary); margin-bottom: 6px; }
+.typo-sheet-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.typo-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.typo-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.typo-group-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
+}
+.typo-pill-badge {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  font-weight: 750;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-link) 13%, var(--glass-pill));
+  border: 1px solid color-mix(in srgb, var(--accent-link) 24%, var(--rim-bottom));
+  color: var(--accent-link);
+}
+.typo-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.typo-stepper-btn {
+  min-width: 48px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid var(--rim-bottom);
+  background: var(--glass-pill);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 750;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+.typo-stepper-btn:hover {
+  border-color: var(--halo-rim);
+  background: var(--glass-card);
+}
+.typo-stepper-btn:active {
+  transform: scale(0.95);
+}
+.typo-range-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+.typo-range-ticks {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 0;
+}
+.typo-range-ticks span {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink-secondary) 42%, transparent);
+}
+.typo-range-wrap > .liquid-range {
+  position: relative;
+  z-index: 1;
+  height: 7px;
+}
+.typo-preview-card {
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: var(--glass-card);
+  border: 1px solid var(--rim-bottom);
+  box-shadow: inset 0 1px 0 var(--rim-top);
+  font-family: var(--font-sans);
+  font-size: var(--base-font-size);
+  line-height: var(--line-height);
+  color: var(--ink-primary);
+  transition: line-height 0.24s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.2s ease;
+}
+.typo-preview-card small {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin-bottom: 6px;
+}
+.typo-preview-card p {
+  margin: 0;
+}
 
 .setting-row {
   display: flex;

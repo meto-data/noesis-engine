@@ -577,3 +577,37 @@ fn wikilink_alias_parses_italic_bold_and_code() {
             .any(|s| matches!(s, InlineSpan::Wikilink { label, .. } if label.contains('*')))
     );
 }
+
+#[test]
+fn markdown_links_after_plain_text_preserve_their_labels_in_lists_and_paragraphs() {
+    let n = parse(
+        "- **Profile**: [handle.dev](https:\u{2f}\u{2f}example.org/handle)\n\nSee [docs](https:\u{2f}\u{2f}example.org/docs) and <https:\u{2f}\u{2f}example.org/auto> now.",
+    );
+    let NoteBlock::List { items, .. } = &n.blocks[0] else {
+        panic!("expected list: {:?}", n.blocks)
+    };
+    let list_spans = &items[0].spans;
+    assert!(list_spans.iter().any(
+        |s| matches!(s, InlineSpan::ExternalLink { url, label, .. } if url == "https:\u{2f}\u{2f}example.org/handle" && label == "handle.dev")
+    ));
+    assert!(
+        !list_spans
+            .iter()
+            .any(|s| matches!(s, InlineSpan::Text { text, .. } if text.contains("handle.dev")))
+    );
+
+    let NoteBlock::Paragraph { spans, .. } = &n.blocks[1] else {
+        panic!("expected paragraph: {:?}", n.blocks)
+    };
+    assert!(spans.iter().any(
+        |s| matches!(s, InlineSpan::ExternalLink { url, label, .. } if url == "https:\u{2f}\u{2f}example.org/docs" && label == "docs")
+    ));
+    assert!(spans.iter().any(
+        |s| matches!(s, InlineSpan::ExternalLink { url, label, .. } if url == "https:\u{2f}\u{2f}example.org/auto" && label == "https:\u{2f}\u{2f}example.org/auto")
+    ));
+    assert!(
+        !spans
+            .iter()
+            .any(|s| matches!(s, InlineSpan::Text { text, .. } if text.contains("docs")))
+    );
+}

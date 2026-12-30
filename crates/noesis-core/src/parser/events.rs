@@ -246,7 +246,12 @@ impl Builder {
         if s.is_empty() {
             return;
         }
-        if let Some(InlineSpan::Text { text, style }) = self.spans.last_mut()
+        let can_merge = self
+            .link
+            .as_ref()
+            .is_none_or(|(_, _, start)| self.spans.len() > *start);
+        if can_merge
+            && let Some(InlineSpan::Text { text, style }) = self.spans.last_mut()
             && *style == self.style
         {
             text.push_str(s)
@@ -483,7 +488,12 @@ impl Builder {
             })
         };
         if parts.is_empty() || is_image {
-            run(label, self.style.clone());
+            let fallback = if !is_image && label.is_empty() {
+                url.clone()
+            } else {
+                label
+            };
+            run(fallback, self.style.clone());
             return;
         }
         if parts.len() == 1 {

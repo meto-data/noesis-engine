@@ -2260,6 +2260,30 @@ const THEMES = [
   ["deep-sea", "Okyanus", "#06213B", "#38BDF8"],
   ["plum-dusk", "Mürdüm", "#1E1623", "#E2A4B9"],
 ];
+const OFFLINE_FONT_MAP = {
+  "system-sans": '"Plus Jakarta Sans", "Adwaita Sans", "Inter", system-ui, -apple-system, "Segoe UI", "Roboto", sans-serif',
+  "open-sans": '"Open Sans", "Cantarell", "Source Sans 3", "Noto Sans", "Segoe UI", sans-serif',
+  "montserrat": '"Montserrat", "URW Gothic", "Avenir Next", "Century Gothic", "Trebuchet MS", sans-serif',
+  "liberation-sans": '"Liberation Sans", "Nimbus Sans", "Helvetica Neue", Arial, sans-serif',
+  "dejavu-sans": '"DejaVu Sans", "Verdana", "Geneva", "Atkinson Hyperlegible", sans-serif',
+  "bookerly": '"Bookerly", "Literata", "Charter", "Palatino Linotype", "P052", Georgia, serif',
+  "noto-serif": '"Noto Serif", "Lora", Georgia, "Droid Serif", serif',
+  "liberation-serif": '"Liberation Serif", "Nimbus Roman", "Times New Roman", Times, serif',
+  "dejavu-serif": '"DejaVu Serif", "URW Bookman", "Bookman Old Style", Georgia, serif',
+  "jetbrains-mono": '"JetBrains Mono", "Fira Code", "Source Code Pro", "Liberation Mono", "DejaVu Sans Mono", "SFMono-Regular", Consolas, monospace',
+};
+const OFFLINE_FONT_LABELS = {
+  "system-sans": "Sistem Sans (Varsayılan)",
+  "open-sans": "Humanist Sans (Open Sans)",
+  "montserrat": "Geometrik Sans (Montserrat)",
+  "liberation-sans": "Klasik Sans (Arial)",
+  "dejavu-sans": "Geniş Okunaklı (Disleksi)",
+  "bookerly": "Kitap Serif (Bookerly)",
+  "noto-serif": "Modern Serif (Noto / Georgia)",
+  "liberation-serif": "Klasik Serif (Times)",
+  "dejavu-serif": "Geniş Serif (Bookman)",
+  "jetbrains-mono": "Eş Aralıklı (Mono)",
+};
 const FONTS = [
   "Plus Jakarta Sans", "Inter", "Source Sans 3", "Lexend", "Lora", "Literata",
   "Poppins", "Lato", "Roboto", "Open Sans", "Quicksand", "Montserrat",
@@ -2305,7 +2329,7 @@ function applyFontSize(px) {
   localStorage.setItem("noesis-font-size", v);
   document.documentElement.style.setProperty("--base-font-size", v);
   const badge = document.getElementById("typo-size-badge");
-  if (badge) badge.textContent = v;
+  if (badge) badge.textContent = `${clamped} pt`;
   const slider = document.getElementById("set-size");
   if (slider) {
     slider.value = String(clamped);
@@ -2373,24 +2397,34 @@ function mountLiquidPicker(slot, { title, options, value, compact = false, onCha
     hostParent.append(backdrop, panel);
     if (!isSheet) {
       const r = trigger.getBoundingClientRect();
-      const pw = Math.max(r.width, 230);
+      const maxW = Math.max(180, window.innerWidth - 24);
+      const pw = Math.min(Math.max(r.width, 230), maxW);
       panel.style.width = `${Math.round(pw)}px`;
       let left = Math.min(r.left, window.innerWidth - pw - 12);
       if (left < 12) left = 12;
-      let top = r.bottom + 8;
-      const ph = panel.offsetHeight || 260;
-      if (top + ph > window.innerHeight - 12 && r.top - ph - 8 > 12) top = r.top - ph - 8;
+      const spaceBelow = Math.max(0, window.innerHeight - r.bottom - 20);
+      const spaceAbove = Math.max(0, r.top - 20);
+      const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+      const maxH = Math.max(140, Math.min(340, openAbove ? spaceAbove : spaceBelow));
+      panel.style.maxHeight = `${Math.round(maxH)}px`;
+      const ph = Math.min(panel.scrollHeight || 260, maxH);
+      let top = openAbove ? r.top - ph - 8 : r.bottom + 8;
+      if (top + ph > window.innerHeight - 12) top = window.innerHeight - ph - 12;
+      if (top < 12) top = 12;
       panel.style.left = `${Math.round(left)}px`;
       panel.style.top = `${Math.round(top)}px`;
     }
     const onKey = ev => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); closeActivePicker(); } };
+    const onResize = () => closeActivePicker();
     backdrop.onclick = () => closeActivePicker();
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onResize, { passive: true });
     activePickerCleanup = () => {
       trigger.setAttribute("aria-expanded", "false");
       backdrop.remove();
       panel.remove();
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onResize);
     };
   });
   anchor.appendChild(trigger);
@@ -2566,53 +2600,63 @@ function renderSettingsTab(tab) {
     const rawW = localStorage.getItem("noesis-content-width") || "balanced";
     const widthNorm = { "68ch": "narrow", narrow: "narrow", "78ch": "balanced", balanced: "balanced", "108ch": "wide", wide: "wide", "100%": "full", full: "full" };
     const curW = widthNorm[rawW] || "balanced";
-    const widthLabels = { narrow: "Dar", balanced: "Dengeli", wide: "Geniş", full: "Tam" };
     const widthShell = { narrow: "680px", balanced: "880px", wide: "1240px", full: "100%" };
+    const ticksHtml = "<span></span>".repeat(10);
     body.innerHTML = `
-      <div class="setting-card">
-        <div class="setting-card-head"><span class="setting-card-label">Yazı Tipi</span><span id="typo-font-badge" class="setting-card-badge">${escapeHtmlStr(curFont)}</span></div>
-        <div id="set-font-slot" class="cj-mm-picker-slot"></div>
-      </div>
-      <div class="setting-card">
-        <div class="setting-card-head"><label class="setting-card-label" for="set-size">Yazı Boyutu</label><span id="typo-size-badge" class="setting-card-badge">${curSize}px</span></div>
-        <div class="font-size-stepper">
-          <button type="button" class="stepper-btn" id="font-dec" aria-label="Yazı boyutunu küçült">A−</button>
-          <input id="set-size" class="liquid-range" type="range" min="13" max="22" step="1" value="${curSize}">
-          <button type="button" class="stepper-btn" id="font-inc" aria-label="Yazı boyutunu büyüt">A+</button>
+      <div class="typo-sheet-stack">
+        <div class="typo-group">
+          <div class="typo-group-head"><label class="typo-group-label" for="set-size">Yazı Boyutu</label><span id="typo-size-badge" class="typo-pill-badge">${curSize} pt</span></div>
+          <div class="typo-stepper">
+            <button type="button" class="typo-stepper-btn" id="font-dec" aria-label="Yazı boyutunu küçült">A−</button>
+            <div class="typo-range-wrap">
+              <div class="typo-range-ticks" aria-hidden="true">${ticksHtml}</div>
+              <input id="set-size" class="liquid-range" type="range" min="13" max="22" step="1" value="${curSize}">
+            </div>
+            <button type="button" class="typo-stepper-btn" id="font-inc" aria-label="Yazı boyutunu büyüt">A+</button>
+          </div>
         </div>
-      </div>
-      <div class="setting-card">
-        <div class="setting-card-head"><span class="setting-card-label">Satır Aralığı</span><span id="typo-lh-badge" class="setting-card-badge">${escapeHtmlStr(curLh)}</span></div>
-        <div class="lh-segment" role="group" aria-label="Satır Aralığı">
-          <button type="button" class="lh-btn${curLh === "1.45" ? " is-active" : ""}" data-lh="1.45">Sıkı (1.45)</button>
-          <button type="button" class="lh-btn${curLh === "1.7" ? " is-active" : ""}" data-lh="1.7">Dengeli (1.70)</button>
-          <button type="button" class="lh-btn${curLh === "1.95" ? " is-active" : ""}" data-lh="1.95">Geniş (1.95)</button>
+        <div class="typo-group">
+          <div class="typo-group-head"><span class="typo-group-label">Satır Aralığı</span></div>
+          <div class="lh-segment" role="group" aria-label="Satır Aralığı">
+            <button type="button" class="lh-btn${curLh === "1.45" ? " is-active" : ""}" data-lh="1.45">Sıkı (1.45)</button>
+            <button type="button" class="lh-btn${curLh === "1.7" ? " is-active" : ""}" data-lh="1.7">Rahat (1.70)</button>
+            <button type="button" class="lh-btn${curLh === "1.95" ? " is-active" : ""}" data-lh="1.95">Geniş (1.95)</button>
+          </div>
         </div>
-      </div>
-      <div class="setting-card">
-        <div class="setting-card-head"><span class="setting-card-label">Not Genişliği</span><span id="typo-width-badge" class="setting-card-badge">${widthLabels[curW]}</span></div>
-        <div class="lh-segment cols-4" role="group" aria-label="Not Genişliği">
-          <button type="button" class="lh-btn width-btn${curW === "narrow" ? " is-active" : ""}" data-width="narrow">Dar</button>
-          <button type="button" class="lh-btn width-btn${curW === "balanced" ? " is-active" : ""}" data-width="balanced">Dengeli</button>
-          <button type="button" class="lh-btn width-btn${curW === "wide" ? " is-active" : ""}" data-width="wide">Geniş</button>
-          <button type="button" class="lh-btn width-btn${curW === "full" ? " is-active" : ""}" data-width="full">Tam</button>
+        <div class="typo-group">
+          <div class="typo-group-head"><span class="typo-group-label">Metin Genişliği</span></div>
+          <div class="lh-segment cols-4" role="group" aria-label="Metin Genişliği">
+            <button type="button" class="lh-btn width-btn${curW === "narrow" ? " is-active" : ""}" data-width="narrow">Dar</button>
+            <button type="button" class="lh-btn width-btn${curW === "balanced" ? " is-active" : ""}" data-width="balanced">Dengeli</button>
+            <button type="button" class="lh-btn width-btn${curW === "wide" ? " is-active" : ""}" data-width="wide">Geniş</button>
+            <button type="button" class="lh-btn width-btn${curW === "full" ? " is-active" : ""}" data-width="full">Tam</button>
+          </div>
         </div>
-      </div>
-      <div class="typo-preview">
-        <small>Canlı Önizleme</small>
-        Yönetim Bilişim Sistemleri notları; okunaklılık, Türkçe karakter desteği (İ, ı, ğ, ş, ö, ü, ç) ve ferah satır akışıyla tasarlandı.
+        <div class="typo-group">
+          <div class="typo-group-head"><span class="typo-group-label">Yazı Tipi</span><span id="typo-font-badge" class="typo-pill-badge">${escapeHtmlStr(OFFLINE_FONT_LABELS[curFont] || curFont)}</span></div>
+          <div id="set-font-slot" class="cj-mm-picker-slot"></div>
+        </div>
+        <div class="typo-preview-card">
+          <small>Canlı Önizleme</small>
+          <p>Okunaklı tipografi, dengeli satır aralığı ve Türkçe karakter desteği (İ, ı, ğ, ş, ö, ü, ç) ile notlarınızı ferah biçimde okuyun.</p>
+        </div>
       </div>`;
     const slider = document.getElementById("set-size");
     updateRangeFill(slider);
     const applySelectedFont = f => {
       localStorage.setItem("noesis-font-family", f);
-      document.documentElement.style.setProperty("--font-sans", `"${f}", "Plus Jakarta Sans", sans-serif`);
       const badge = document.getElementById("typo-font-badge");
-      if (badge) badge.textContent = f;
-      if (f !== "Plus Jakarta Sans") {
-        let link = document.getElementById("dynamic-google-font");
-        if (!link) { link = document.createElement("link"); link.id = "dynamic-google-font"; link.rel = "stylesheet"; document.head.appendChild(link); }
-        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f)}:wght@400;500;600;700&display=swap`;
+      if (OFFLINE_FONT_MAP[f]) {
+        document.documentElement.style.setProperty("--font-sans", OFFLINE_FONT_MAP[f]);
+        if (badge) badge.textContent = OFFLINE_FONT_LABELS[f] || f;
+      } else {
+        document.documentElement.style.setProperty("--font-sans", `"${f}", "Plus Jakarta Sans", sans-serif`);
+        if (badge) badge.textContent = f;
+        if (f !== "Plus Jakarta Sans") {
+          let link = document.getElementById("dynamic-google-font");
+          if (!link) { link = document.createElement("link"); link.id = "dynamic-google-font"; link.rel = "stylesheet"; document.head.appendChild(link); }
+          link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f)}:wght@400;500;600;700&display=swap`;
+        }
       }
       mountLiquidPicker(document.getElementById("set-font-slot"), {
         title: "Yazı Tipi",
@@ -2631,14 +2675,12 @@ function renderSettingsTab(tab) {
     document.getElementById("font-dec")?.addEventListener("click", () => applyFontSize(parseInt(slider?.value || "16", 10) - 1));
     document.getElementById("font-inc")?.addEventListener("click", () => applyFontSize(parseInt(slider?.value || "16", 10) + 1));
     const lhSeg = body.querySelector('.lh-segment[aria-label="Satır Aralığı"]');
-    const widthSeg = body.querySelector('.lh-segment[aria-label="Not Genişliği"]');
+    const widthSeg = body.querySelector('.lh-segment[aria-label="Metin Genişliği"]');
     body.querySelectorAll(".lh-btn[data-lh]").forEach(btn => {
       btn.addEventListener("click", () => {
         const lh = btn.dataset.lh || "1.7";
         localStorage.setItem("noesis-line-height", lh);
         document.documentElement.style.setProperty("--line-height", lh);
-        const lhBadge = document.getElementById("typo-lh-badge");
-        if (lhBadge) lhBadge.textContent = lh;
         body.querySelectorAll(".lh-btn[data-lh]").forEach(b => b.classList.toggle("is-active", b === btn));
         syncLiquidSlider(lhSeg, btn);
       });
@@ -2650,8 +2692,6 @@ function renderSettingsTab(tab) {
         document.documentElement.setAttribute("data-reading-width", w);
         document.documentElement.style.setProperty("--content-max-width", "100%");
         document.documentElement.style.setProperty("--note-shell-max", widthShell[w] || "880px");
-        const wb = document.getElementById("typo-width-badge");
-        if (wb) wb.textContent = widthLabels[w] || "Dengeli";
         body.querySelectorAll(".width-btn").forEach(b => b.classList.toggle("is-active", b === btn));
         syncLiquidSlider(widthSeg, btn);
       });

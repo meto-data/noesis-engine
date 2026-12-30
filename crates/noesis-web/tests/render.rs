@@ -280,3 +280,41 @@ fn unchanged_html_pages_stay_byte_identical_across_build_ids_while_sw_updates() 
     assert!(sw_b.contains("noesis-bbbbbbbbbbbb-"));
     assert!(sw_b.contains("BASE+'/static/contentIndex.json'"));
 }
+
+#[test]
+fn folder_pages_list_immediate_subfolders_instead_of_flattening_descendants() {
+    let vault = NoesisEngine::build_vault(
+        vec![
+            raw("index.md", "---\ntitle: Ana Sayfa\n---\nGiriş"),
+            raw(
+                "dersler/algoritma/hafta-1.md",
+                "---\ntitle: Hafta 1\n---\nA",
+            ),
+            raw(
+                "dersler/algoritma/hafta-2.md",
+                "---\ntitle: Hafta 2\n---\nB",
+            ),
+            raw(
+                "dersler/veritabani/sql-giris.md",
+                "---\ntitle: SQL Giriş\n---\nC",
+            ),
+            raw("dersler/genel.md", "---\ntitle: Genel Bakış\n---\nD"),
+        ],
+        vec![],
+        &VaultConfig::default(),
+    );
+    let out = render_site(&vault, &SiteConfig::default()).unwrap();
+    let root_folder = String::from_utf8(out.files["dersler/index.html"].clone()).unwrap();
+    assert!(root_folder.contains("2 alt klasör ve 1 not bulunuyor"));
+    assert!(root_folder.contains("href=\"/dersler/algoritma/\""));
+    assert!(root_folder.contains("href=\"/dersler/veritabani/\""));
+    assert!(root_folder.contains("2 not"));
+    assert!(root_folder.contains("Genel Bakış"));
+    assert!(!root_folder.contains("Hafta 1"));
+    assert!(!root_folder.contains("SQL Giriş"));
+
+    let sub_folder = String::from_utf8(out.files["dersler/algoritma/index.html"].clone()).unwrap();
+    assert!(sub_folder.contains("2 not bulunuyor"));
+    assert!(sub_folder.contains("Hafta 1"));
+    assert!(sub_folder.contains("Hafta 2"));
+}
