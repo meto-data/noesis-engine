@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 use crate::config::ResolvedProfile;
+use crate::dates;
 use crate::media;
 use noesis_core::{
     LinkStatus, NoesisEngine, RawNoteInput, VaultBuildOutput, nfc, slugify_file_path,
@@ -47,6 +48,8 @@ struct BuildCache {
     image_dimensions: media::DimCache,
     #[serde(default)]
     media_files_synced: BTreeSet<String>,
+    #[serde(default)]
+    ledger_stamp: Option<(u64, u64)>,
     vault_hash: String,
     parsed_notes: u32,
     published_notes: u32,
@@ -69,12 +72,14 @@ struct StaticEntry {
 struct VaultBuildStage {
     combined_hash: String,
     media_files: Vec<(String, PathBuf)>,
+    raw_hashes: BTreeMap<String, String>,
     vault: VaultBuildOutput,
 }
 
 #[derive(Debug, Clone)]
 pub struct VaultSnapshot {
     pub notes: Vec<RawNoteInput>,
+    pub raw_hashes: BTreeMap<String, String>,
     pub media_files: Vec<(String, PathBuf)>,
     pub combined_hash: String,
 }
@@ -242,11 +247,16 @@ fn read_snapshot_inner(entries: Vec<VaultEntry>, parallel: bool) -> VaultSnapsho
     media_files.sort_by(|a, b| a.0.cmp(&b.0));
 
     let mut hasher = blake3::Hasher::new();
+    let mut raw_hashes = BTreeMap::new();
     for n in &notes {
         hasher.update(n.vault_path.as_bytes());
         hasher.update(b"\0");
         hasher.update(n.markdown.as_bytes());
         hasher.update(b"\0");
+        raw_hashes.insert(
+            n.vault_path.clone(),
+            blake3::hash(n.markdown.as_bytes()).to_hex().to_string(),
+        );
     }
     for (rel, _, len) in &media_files {
         hasher.update(rel.as_bytes());
@@ -259,6 +269,7 @@ fn read_snapshot_inner(entries: Vec<VaultEntry>, parallel: bool) -> VaultSnapsho
         .collect();
     VaultSnapshot {
         notes,
+        raw_hashes,
         media_files,
         combined_hash,
     }
@@ -677,6 +688,10 @@ pub fn build_site(
         .map(|entry| (entry.out_rel.clone(), entry.stamp))
         .collect();
     let current_quiz_stamps = collect_quiz_stamps(profile.quizzes_dir.as_deref())?;
+    let current_ledger_stamp = profile
+        .dates_enabled
+        .then(|| file_stamp(&profile.dates_ledger_path))
+        .flatten();
 
     let entries = scan_entries(profile)?;
     let current_stamps: BTreeMap<String, (u64, u64)> =
@@ -687,6 +702,7 @@ pub fn build_site(
         && cache.asset_fingerprint == current_asset_fp
         && cache.static_stamps == current_static_stamps
         && cache.quiz_stamps == current_quiz_stamps
+        && cache.ledger_stamp == current_ledger_stamp
         && outputs_intact(&profile.output_dir, &cache.output_hashes);
 
     if can_skip && cache.source_stamps == current_stamps {
@@ -708,6 +724,7 @@ pub fn build_site(
         Some(VaultBuildStage {
             combined_hash: snapshot.combined_hash,
             media_files: snapshot.media_files,
+            raw_hashes: snapshot.raw_hashes,
             vault,
         })
     });
@@ -715,13 +732,23 @@ pub fn build_site(
     let Some(VaultBuildStage {
         combined_hash,
         media_files,
-        vault,
+        raw_hashes,
+        mut vault,
     }) = stage
     else {
         cache.source_stamps = current_stamps;
         write_cache_atomic(&cache_path, &cache)?;
         return Ok((skipped_report(&cache, started), None));
     };
+
+    if profile.dates_enabled {
+        dates::apply_dates(
+            &mut vault,
+            &profile.vault_root,
+            &raw_hashes,
+            &profile.dates_ledger_path,
+        )?;
+    }
 
     let referenced_media = collect_referenced_media(&vault);
     let prune_orphans = profile.media.orphan_media.eq_ignore_ascii_case("prune");
@@ -856,6 +883,10 @@ pub fn build_site(
     cache.asset_fingerprint = current_asset_fp.to_owned();
     cache.static_stamps = current_static_stamps;
     cache.quiz_stamps = current_quiz_stamps;
+    cache.ledger_stamp = profile
+        .dates_enabled
+        .then(|| file_stamp(&profile.dates_ledger_path))
+        .flatten();
     cache.vault_hash = combined_hash;
     cache.parsed_notes = vault.parsed_count;
     cache.published_notes = vault.notes.len() as u32;

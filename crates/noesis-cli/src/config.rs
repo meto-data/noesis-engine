@@ -26,6 +26,8 @@ pub struct FileConfig {
     #[serde(default)]
     pub media: MediaSection,
     #[serde(default)]
+    pub dates: DatesSection,
+    #[serde(default)]
     pub modules: ModulesSection,
     #[serde(default)]
     pub profiles: BTreeMap<String, ProfileSection>,
@@ -42,6 +44,12 @@ pub struct SiteSection {
     pub default_theme: Option<String>,
     pub default_dark_theme: Option<String>,
     pub cloudflare_beacon_token: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct DatesSection {
+    pub enabled: Option<bool>,
+    pub ledger: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -93,6 +101,8 @@ pub struct ResolvedProfile {
     pub ignore_names: Vec<String>,
     pub ignore_name_prefixes: Vec<String>,
     pub media: MediaSettings,
+    pub dates_enabled: bool,
+    pub dates_ledger_path: PathBuf,
     pub vault_config: VaultConfig,
     pub site_config: SiteConfig,
     pub config_hash: String,
@@ -208,6 +218,17 @@ pub fn load_profile(
     let quizzes_dir = resolve_non_empty(prof.quizzes_dir.clone())
         .map(|p| resolve_relative_to_config(config_dir, &p));
 
+    let dates_enabled = parsed.dates.enabled.unwrap_or(true);
+    let dates_ledger_path = resolve_non_empty(parsed.dates.ledger)
+        .map(|p| resolve_relative_to_config(config_dir, &p))
+        .unwrap_or_else(|| {
+            if config_dir.as_os_str().is_empty() {
+                output_dir.join(".noesis-dates.json")
+            } else {
+                config_dir.join(".noesis-dates.json")
+            }
+        });
+
     let mut config_hasher = blake3::Hasher::new();
     update_hash(&mut config_hasher, raw.as_bytes());
     update_hash(&mut config_hasher, resolved_name.as_bytes());
@@ -265,6 +286,11 @@ pub fn load_profile(
             .unwrap_or("")
             .as_bytes(),
     );
+    update_hash(&mut config_hasher, &[u8::from(dates_enabled)]);
+    update_hash(
+        &mut config_hasher,
+        dates_ledger_path.to_string_lossy().as_bytes(),
+    );
     let config_hash = config_hasher.finalize().to_hex().to_string();
 
     Ok(ResolvedProfile {
@@ -276,6 +302,8 @@ pub fn load_profile(
         ignore_names: prof.ignore_names.clone(),
         ignore_name_prefixes: prof.ignore_name_prefixes.clone(),
         media,
+        dates_enabled,
+        dates_ledger_path,
         vault_config,
         site_config,
         config_hash,

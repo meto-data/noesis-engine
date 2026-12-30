@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod config;
+mod dates;
 mod media;
 mod parity;
 mod server;
@@ -165,6 +166,8 @@ enum Commands {
         config: PathBuf,
         #[arg(long, default_value = "default")]
         profile: String,
+        #[arg(long)]
+        seed_git: Option<PathBuf>,
     },
     ParityDiff {
         #[arg(long, default_value = "noesis.toml")]
@@ -530,13 +533,46 @@ fn run(cli: Cli) -> Result<(), String> {
         Commands::Dates {
             config: cfg_path,
             profile,
+            seed_git,
         } => {
             let resolved =
                 config::load_profile(&cfg_path, &profile, None, None).map_err(|e| e.to_string())?;
             let snap = sync::scan_vault(&resolved).map_err(|e| e.to_string())?;
             let media: Vec<String> = snap.media_files.iter().map(|(r, _)| r.clone()).collect();
-            let vault = NoesisEngine::build_vault(snap.notes, media, &resolved.vault_config);
-            let missing_created = vault
+            let mut vault = NoesisEngine::build_vault(snap.notes, media, &resolved.vault_config);
+            if let Some(repo) = seed_git {
+                let seed = dates::seed_from_git(
+                    &repo,
+                    &vault,
+                    &resolved.vault_root,
+                    &snap.raw_hashes,
+                    &resolved.dates_ledger_path,
+                )?;
+                println!(
+                    "dates seed | repo={} scanned_git_files={} seeded_created={} skipped_frontmatter={}",
+                    repo.display(),
+                    seed.scanned_git_files,
+                    seed.seeded_created,
+                    seed.skipped_frontmatter
+                );
+            }
+            let missing_frontmatter = vault
+                .notes
+                .iter()
+                .filter(|n| n.frontmatter.created.is_none())
+                .count();
+            let apply_stats = if resolved.dates_enabled {
+                dates::apply_dates(
+                    &mut vault,
+                    &resolved.vault_root,
+                    &snap.raw_hashes,
+                    &resolved.dates_ledger_path,
+                )
+                .map_err(|e| e.to_string())?
+            } else {
+                dates::DateApplyStats::default()
+            };
+            let missing_resolved = vault
                 .notes
                 .iter()
                 .filter(|n| n.frontmatter.created.is_none())
@@ -552,10 +588,16 @@ fn run(cli: Cli) -> Result<(), String> {
                 })
                 .collect();
             println!(
-                "dates audit | published={} missing_created={} invalid_dates={}",
+                "dates audit | published={} missing_frontmatter={} from_frontmatter={} from_ledger={} newly_locked={} content_updated={} missing_resolved={} invalid_dates={} ledger={}",
                 vault.notes.len(),
-                missing_created,
-                invalid_dates.len()
+                missing_frontmatter,
+                apply_stats.from_frontmatter,
+                apply_stats.from_ledger,
+                apply_stats.newly_locked,
+                apply_stats.content_updated,
+                missing_resolved,
+                invalid_dates.len(),
+                resolved.dates_ledger_path.display()
             );
             for (path, raw) in invalid_dates {
                 println!("  invalid date: {path} -> {raw:?}");
@@ -635,7 +677,17 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             let media_paths: Vec<String> =
                 snap.media_files.iter().map(|(r, _)| r.clone()).collect();
-            let vault = NoesisEngine::build_vault(snap.notes, media_paths, &resolved.vault_config);
+            let mut vault =
+                NoesisEngine::build_vault(snap.notes, media_paths, &resolved.vault_config);
+            if resolved.dates_enabled {
+                dates::apply_dates(
+                    &mut vault,
+                    &resolved.vault_root,
+                    &snap.raw_hashes,
+                    &resolved.dates_ledger_path,
+                )
+                .map_err(|e| e.to_string())?;
+            }
             let referenced = sync::collect_referenced_media(&vault);
             let media_cache_dir = resolved.media.resolved_cache_dir(&resolved.output_dir);
 

@@ -94,6 +94,21 @@ Profiller aynı yapılandırma dosyasından farklı kasaları veya yayın hedefl
 | `ignore_name_prefixes` | dizi | hayır | Her derinlikte yoksayılacak dosya adı önekleri (örneğin `"_"`). |
 | `explorer_hidden_folders` | dizi | hayır | Sol kenar çubuğundaki dosya ağacında gizlenecek klasör adları. |
 
+### `[dates]`
+
+YAML frontmatter içinde `created` veya `updated` alanı bulunmayan notlar için içerik özetine (BLAKE3) bağlı değişmez tarih defterini yönetir. Frontmatter içinde tanımlı tarihler her zaman önceliklidir.
+
+| Anahtar | Tür | Varsayılan | Açıklama |
+| :--- | :--- | :--- | :--- |
+| `enabled` | bool | `true` | İlk görülen oluşturma tarihini deftere kilitler, `updated` alanını yalnızca notun BLAKE3 içerik özeti değiştiğinde günceller. |
+| `ledger` | string | `".noesis-dates.json"` | JSON tarih defterinin dosya yolu (`noesis.toml` dizinine göre çözülür). |
+
+Eski bir Git deposundaki ilk eklenme tarihlerini frontmatter değerlerini ezmeden deftere aktarmak için:
+
+```bash
+noesis dates --config ./noesis.toml --seed-git /eski/depo/yolu
+```
+
 ### `[course_aliases]`
 
 Klasör adlarını veya konu başlıklarını kanonik konu/ders kodlarına eşleyen isteğe bağlı sözlük.

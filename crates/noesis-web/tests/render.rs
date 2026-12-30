@@ -250,3 +250,33 @@ fn emits_dynamic_modules_and_offline_quiz_engine() {
     let quiz_js = String::from_utf8(output.files["static/quiz-engine/quiz.js"].clone()).unwrap();
     assert!(!quiz_js.contains("innerHTML"));
 }
+
+#[test]
+fn unchanged_html_pages_stay_byte_identical_across_build_ids_while_sw_updates() {
+    let vault = NoesisEngine::build_vault(
+        vec![
+            raw("index.md", "---\ntitle: Ana\n---\n[[not-a]]"),
+            raw(
+                "not-a.md",
+                "---\ntitle: Not A\ncreated: 2025-10-01\n---\nSabit icerik",
+            ),
+        ],
+        vec![],
+        &VaultConfig::default(),
+    );
+    let cfg_a = SiteConfig {
+        build_id: "aaaaaaaaaaaa".into(),
+        ..SiteConfig::default()
+    };
+    let cfg_b = SiteConfig {
+        build_id: "bbbbbbbbbbbb".into(),
+        ..SiteConfig::default()
+    };
+    let out_a = render_site(&vault, &cfg_a).unwrap();
+    let out_b = render_site(&vault, &cfg_b).unwrap();
+    assert_eq!(out_a.files["not-a.html"], out_b.files["not-a.html"]);
+    assert_ne!(out_a.files["sw.js"], out_b.files["sw.js"]);
+    let sw_b = String::from_utf8(out_b.files["sw.js"].clone()).unwrap();
+    assert!(sw_b.contains("noesis-bbbbbbbbbbbb-"));
+    assert!(sw_b.contains("BASE+'/static/contentIndex.json'"));
+}

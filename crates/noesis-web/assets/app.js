@@ -106,13 +106,13 @@ window.__noesisToast = showToast;
 
 function fetchContentIndex() {
   if (!contentIndexPromise) {
-    contentIndexPromise = fetch(`${basePath}/static/contentIndex.json${verQs}`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    contentIndexPromise = fetch(`${basePath}/static/contentIndex.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   }
   return contentIndexPromise;
 }
 function fetchSearchIndex() {
   if (!searchIndexPromise) {
-    searchIndexPromise = fetch(`${basePath}/static/searchIndex.json${verQs}`)
+    searchIndexPromise = fetch(`${basePath}/static/searchIndex.json`, { cache: "no-cache" })
       .then(r => { if (!r.ok) throw new Error("searchIndex"); return r.json(); })
       .catch(() => { searchIndexPromise = null; return {}; });
   }
@@ -120,7 +120,7 @@ function fetchSearchIndex() {
 }
 function fetchExplorerTree() {
   if (!explorerTreePromise) {
-    explorerTreePromise = fetch(`${basePath}/static/explorerTree.json${verQs}`)
+    explorerTreePromise = fetch(`${basePath}/static/explorerTree.json`, { cache: "no-cache" })
       .then(r => { if (!r.ok) throw new Error("explorerTree"); return r.json(); })
       .catch(() => { explorerTreePromise = null; return []; });
   }

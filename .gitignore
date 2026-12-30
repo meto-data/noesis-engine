@@ -6,6 +6,7 @@ target/
 *secret*
 .env*
 .noesis-cache.json
+.noesis-dates.json
 .noesis-media-cache/
 node_modules/
 graphify-out/

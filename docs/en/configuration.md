@@ -94,6 +94,21 @@ Profiles let you build multiple vaults or publishing targets from one config fil
 | `ignore_name_prefixes` | array | no | Filename prefixes ignored at any depth (e.g. `"_"`). |
 | `explorer_hidden_folders` | array | no | Folder names hidden from the left sidebar explorer tree. |
 
+### `[dates]`
+
+Controls the immutable content-hashed date ledger for notes that do not specify `created` or `updated` in YAML frontmatter. Frontmatter values always take precedence.
+
+| Key | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `enabled` | bool | `true` | Lock first-seen filesystem creation dates and update `updated` only when the note's BLAKE3 content hash changes. |
+| `ledger` | string | `".noesis-dates.json"` | Path to the JSON date ledger file (resolved relative to `noesis.toml`). |
+
+To import older creation dates from an existing Git repository without overwriting frontmatter dates:
+
+```bash
+noesis dates --config ./noesis.toml --seed-git /path/to/previous-repo
+```
+
 ### `[course_aliases]`
 
 Optional key-value mapping from folder slugs or course names to canonical topic/course codes used for structured indexing across notes and quiz modules.
