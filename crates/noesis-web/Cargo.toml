@@ -1,0 +1,16 @@
+[package]
+name = "noesis-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+base64.workspace = true
+noesis-core = { path = "../noesis-core" }
+noesis-quiz = { path = "../noesis-quiz" }
+rayon.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Format, Lint, Test & Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+      - name: Secret and PII hygiene scan
+        run: |
+          set -euo pipefail
+          if git ls-files | grep -E '\.(key|pem)$|key\.json$'; then
+            echo "Found forbidden key material tracked in git"
+            exit 1
+          fi
+          if git grep -n -I -E '-----BEGIN [A-Z ]*KEY-----|AKIA[0-9A-Z]{16}|ghp_[a-zA-Z0-9]{36}|/(home|Users)/[a-zA-Z0-9._-]+/'; then
+            echo "Found potential secret or hardcoded local path"
+            exit 1
+          fi
+          if git grep -n -I -i -E 'seed[_]base64|private[_]key'; then
+            echo "Found potential raw signing secret field"
+            exit 1
+          fi
+          echo "Hygiene scan passed"

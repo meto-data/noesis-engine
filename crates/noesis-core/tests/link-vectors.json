@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "catalog": [
+    {
+      "note_id": "n-a-kavram",
+      "vault_path": "A/Kavram.md",
+      "stem": "Kavram",
+      "folder": "A",
+      "aliases": [],
+      "headings": ["Tanım"],
+      "block_ids": ["blk1"]
+    },
+    {
+      "note_id": "n-b-kavram",
+      "vault_path": "B/Kavram.md",
+      "stem": "Kavram",
+      "folder": "B",
+      "aliases": ["Özel Kavram"],
+      "headings": ["Detay"],
+      "block_ids": []
+    },
+    {
+      "note_id": "n-a-kaynak",
+      "vault_path": "A/Kaynak.md",
+      "stem": "Kaynak",
+      "folder": "A",
+      "aliases": [],
+      "headings": ["Giriş"],
+      "block_ids": ["self1"]
+    },
+    {
+      "note_id": "n-c-dis",
+      "vault_path": "C/Dis.md",
+      "stem": "Dis",
+      "folder": "C",
+      "aliases": [],
+      "headings": [],
+      "block_ids": []
+    },
+    {
+      "note_id": "n-hukuk",
+      "vault_path": "notes/Hukuk.md",
+      "stem": "Hukuk",
+      "folder": "notes",
+      "aliases": ["Hukuk İlkesi", "Normlar Hiyerarşisi"],
+      "headings": ["Başlık 1", "İstisnalar"],
+      "block_ids": ["id42"]
+    },
+    {
+      "note_id": "n-cycle-a",
+      "vault_path": "Cycle/A.md",
+      "stem": "A",
+      "folder": "Cycle",
+      "aliases": [],
+      "headings": [],
+      "block_ids": []
+    },
+    {
+      "note_id": "n-cycle-b",
+      "vault_path": "Cycle/B.md",
+      "stem": "B",
+      "folder": "Cycle",
+      "aliases": [],
+      "headings": [],
+      "block_ids": []
+    },
+    {
+      "note_id": "n-depth-1",
+      "vault_path": "Depth/D1.md",
+      "stem": "D1",
+      "folder": "Depth",
+      "aliases": [],
+      "headings": [],
+      "block_ids": []
+    }
+  ],
+  "forbidden_paths": [
+    "Gizli",
+    "Private/Gizli",
+    "TaslakNot"
+  ],
+  "extraction_cases": [
+    {
+      "name": "ignores_code_fence_and_inline_code",
+      "markdown": "Normal [[Hukuk]] ve `[[KodIci]]`.\n```md\n[[BlokIci]]\n![[BlokEmbed]]\n```\nSon ![[A/Kavram#Tanım|Kısa]].",
+      "expected": [
+        { "raw_inner": "Hukuk", "is_embed": false },
+        { "raw_inner": "A/Kavram#Tanım|Kısa", "is_embed": true }
+      ]
+    },
+    {
+      "name": "ignores_escaped_and_empty",
+      "markdown": "Kaçış \\[[Hukuk]] boş [[]] gerçek [[Hukuk#İstisnalar|İstisna]].",
+      "expected": [
+        { "raw_inner": "Hukuk#İstisnalar|İstisna", "is_embed": false }
+      ]
+    }
+  ],
+  "parse_cases": [
+    {
+      "raw_inner": "Hukuk#Başlık 1|Etiket",
+      "is_embed": false,
+      "expected": {
+        "target_path": "Hukuk",
+        "target_heading": "Başlık 1",
+        "target_block_id": null,
+        "display_alias": "Etiket",
+        "is_embed": false
+      }
+    },
+    {
+      "raw_inner": "Hukuk#^id42|Etiket",
+      "is_embed": true,
+      "expected": {
+        "target_path": "Hukuk",
+        "target_heading": null,
+        "target_block_id": "id42",
+        "display_alias": "Etiket",
+        "is_embed": true
+      }
+    },
+    {
+      "raw_inner": "Hukuk|Etiket#Başlık",
+      "is_embed": false,
+      "expected": {
+        "target_path": "Hukuk",
+        "target_heading": null,
+        "target_block_id": null,
+        "display_alias": "Etiket#Başlık",
+        "is_embed": false
+      }
+    },
+    {
+      "raw_inner": "#Giriş",
+      "is_embed": false,
+      "expected": {
+        "target_path": "",
+        "target_heading": "Giriş",
+        "target_block_id": null,
+        "display_alias": null,
+        "is_embed": false
+      }
+    },
+    {
+      "raw_inner": "#^self1",
+      "is_embed": false,
+      "expected": {
+        "target_path": "",
+        "target_heading": null,
+        "target_block_id": "self1",
+        "display_alias": null,
+        "is_embed": false
+      }
+    }
+  ],
+  "resolve_cases": [
+    {
+      "name": "same_folder_disambiguates_duplicate_stem",
+      "source_note_id": "n-a-kaynak",
+      "raw_inner": "Kavram",
+      "expected": {
+        "status": "resolved",
+        "target_note_id": "n-a-kavram",
+        "target_heading": null,
+        "target_block_id": null,
+        "matched_by": "same_folder_stem"
+      }
+    },
+    {
+      "name": "outside_folder_duplicate_stem_is_ambiguous",
+      "source_note_id": "n-c-dis",
+      "raw_inner": "Kavram",
+      "expected": {
+        "status": "ambiguous",
+        "candidate_note_ids": ["n-a-kavram", "n-b-kavram"],
+        "tier": "unique_vault_stem"
+      }
+    },
+    {
+      "name": "explicit_path_resolves_duplicate_stem",
+      "source_note_id": "n-c-dis",
+      "raw_inner": "B/Kavram.md#Detay",
+      "expected": {
+        "status": "resolved",
+        "target_note_id": "n-b-kavram",
+        "target_heading": "Detay",
+        "target_block_id": null,
+        "matched_by": "exact_path"
+      }
+    },
+    {
+      "name": "alias_resolution_turkish_case_insensitive",
+      "source_note_id": "n-c-dis",
+      "raw_inner": "hukuk ilkesi",
+      "expected": {
+        "status": "resolved",
+        "target_note_id": "n-hukuk",
+        "target_heading": null,
+        "target_block_id": null,
+        "matched_by": "unique_alias"
+      }
+    },
+    {
+      "name": "self_document_block_id",
+      "source_note_id": "n-a-kaynak",
+      "raw_inner": "#^self1",
+      "expected": {
+        "status": "resolved",
+        "target_note_id": "n-a-kaynak",
+        "target_heading": null,
+        "target_block_id": "self1",
+        "matched_by": "self_document"
+      }
+    },
+    {
+      "name": "forbidden_target_redacted",
+      "source_note_id": "n-c-dis",
+      "raw_inner": "Gizli",
+      "expected": {
+        "status": "forbidden"
+      }
+    },
+    {
+      "name": "broken_target",
+      "source_note_id": "n-c-dis",
+      "raw_inner": "OlmayanNot",
+      "expected": {
+        "status": "broken"
+      }
+    }
+  ],
+  "embed_cases": [
+    {
+      "name": "detects_two_node_cycle",
+      "source_note_id": "n-cycle-b",
+      "raw_inner": "Cycle/A",
+      "active_chain": ["n-cycle-a", "n-cycle-b"],
+      "current_expansions": 1,
+      "max_depth": 4,
+      "max_expansions_per_note": 64,
+      "expected": {
+        "status": "cycle_detected",
+        "chain_note_ids": ["n-cycle-a", "n-cycle-b", "n-cycle-a"]
+      }
+    },
+    {
+      "name": "detects_depth_limit",
+      "source_note_id": "n-c-dis",
+      "raw_inner": "Depth/D1",
+      "active_chain": ["n1", "n2", "n3", "n4"],
+      "current_expansions": 3,
+      "max_depth": 4,
+      "max_expansions_per_note": 64,
+      "expected": {
+        "status": "depth_exceeded",
+        "max_depth": 4
+      }
+    }
+  ]
+}

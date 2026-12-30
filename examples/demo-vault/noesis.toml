@@ -1,0 +1,30 @@
+[site]
+title = "Noesis Demo Vault"
+base_url = "https://example.com"
+locale = "en-US"
+default_theme = "liquid-light"
+default_dark_theme = "liquid-dark"
+
+[media]
+optimize_images = true
+orphan_media = "prune"
+transcode_wav = false
+webp_quality = 84
+max_width = 1600
+inline_width = 800
+
+[modules]
+enabled = true
+title = "Practice Modules"
+subtitle = "Interactive multiple-choice practice and exam simulation"
+institution = "Noesis"
+
+[profiles.default]
+vault_root = "./content"
+output_dir = "./dist"
+quizzes_dir = "./quizzes"
+strip_link_prefixes = []
+ignore_paths = [".obsidian", ".git"]
+ignore_names = [".DS_Store", "Thumbs.db"]
+ignore_name_prefixes = ["_"]
+explorer_hidden_folders = ["assets", "media", "static"]

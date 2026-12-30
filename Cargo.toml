@@ -1,0 +1,48 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/noesis-core",
+    "crates/noesis-bundle",
+    "crates/noesis-quiz",
+    "crates/noesis-web",
+    "crates/noesis-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+
+[workspace.dependencies]
+base64 = "0.22"
+blake3 = "1"
+clap = { version = "4", features = ["derive"] }
+ed25519-compact = "2"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+notify = "8"
+pulldown-cmark = { version = "0.13", default-features = false }
+rayon = "1"
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tiny_http = "0.12"
+toml = "0.8"
+unicode-normalization = "0.1"
+yaml-rust2 = { version = "0.10", default-features = false }
+zip = { version = "2", default-features = false, features = ["deflate-flate2", "flate2"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 2
+strip = "symbols"
+
+[profile.mobile-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

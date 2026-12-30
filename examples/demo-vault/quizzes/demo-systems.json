@@ -1,0 +1,223 @@
+{
+  "id": "demo-systems",
+  "course_code": "CS 101",
+  "title": "Systems & Knowledge Graph Fundamentals",
+  "period_label": "Demo Module",
+  "subtitle": "Sample multiple-choice bank covering static compilation, graph indexing, Ed25519 signing, and Unicode search.",
+  "icon_type": "cpu",
+  "sections": [
+    {
+      "id": "s1",
+      "title": "Compilation & Graph Architecture",
+      "short_title": "Architecture",
+      "group": "vize",
+      "question_count": 3
+    },
+    {
+      "id": "s2",
+      "title": "Bundles, Security & Unicode",
+      "short_title": "Security & Search",
+      "group": "final",
+      "question_count": 2
+    }
+  ],
+  "questions": [
+    {
+      "id": "demo-systems-s1-q001",
+      "section_id": "s1",
+      "domain_name": "Compilation & Graph Architecture",
+      "stem": "Why does a static vault compiler parse Markdown into a typed AST before resolving wikilinks?",
+      "options": [
+        {
+          "key": "A",
+          "text": "To isolate wikilink resolution from code blocks, inline math, and raw HTML while preserving exact structural spans.",
+          "is_correct": true,
+          "explanation": "Parsing into a typed block tree ensures links inside fenced code or LaTeX spans are not rewritten erroneously."
+        },
+        {
+          "key": "B",
+          "text": "Because HTML output cannot contain anchor tags without an external JavaScript runtime.",
+          "is_correct": false,
+          "explanation": "Standard static HTML supports native anchor links with zero client-side JavaScript."
+        },
+        {
+          "key": "C",
+          "text": "To eliminate the need for YAML frontmatter parsing.",
+          "is_correct": false,
+          "explanation": "YAML frontmatter is parsed separately before the Markdown body is turned into blocks."
+        },
+        {
+          "key": "D",
+          "text": "Because regex engines cannot match square brackets in UTF-8 strings.",
+          "is_correct": false,
+          "explanation": "Regex engines can match brackets, but they cannot track nested Markdown block contexts reliably."
+        }
+      ],
+      "correct_key": "A",
+      "overall_explanation": "A typed AST keeps headings, callouts, code blocks, math spans, and wikilinks structurally distinct so link resolution and rendering stay deterministic.",
+      "tooltips": {
+        "AST": "Abstract Syntax Tree representing parsed document blocks and inline spans."
+      },
+      "highlighted": false
+    },
+    {
+      "id": "demo-systems-s1-q002",
+      "section_id": "s1",
+      "domain_name": "Compilation & Graph Architecture",
+      "stem": "What is the time complexity of building a reverse backlink index for a vault graph with V notes and E resolved wikilinks?",
+      "options": [
+        {
+          "key": "A",
+          "text": "O(V^2)",
+          "is_correct": false,
+          "explanation": "Iterating over actual outgoing edges avoids checking every note pair."
+        },
+        {
+          "key": "B",
+          "text": "O(V + E)",
+          "is_correct": true,
+          "explanation": "Visiting each note once and indexing each resolved outgoing link once runs in O(V + E) time."
+        },
+        {
+          "key": "C",
+          "text": "O(E log V^2)",
+          "is_correct": false,
+          "explanation": "Basic adjacency insertion does not require sorting every edge against all pairs."
+        },
+        {
+          "key": "D",
+          "text": "O(2^V)",
+          "is_correct": false,
+          "explanation": "Graph indexing is polynomial and linear in graph size, not exponential."
+        }
+      ],
+      "correct_key": "B",
+      "overall_explanation": "Backlink construction scans each node and its outgoing adjacency list once, resulting in linear O(V + E) work.",
+      "tooltips": {
+        "Backlink": "An incoming reference from another note pointing to the current note."
+      },
+      "highlighted": false
+    },
+    {
+      "id": "demo-systems-s1-q003",
+      "section_id": "s1",
+      "domain_name": "Compilation & Graph Architecture",
+      "stem": "Why must note transclusion (embedded notes) maintain an active expansion stack during rendering?",
+      "options": [
+        {
+          "key": "A",
+          "text": "To compress embedded Markdown with Deflate.",
+          "is_correct": false,
+          "explanation": "Compression is handled during bundle archiving, not during note transclusion."
+        },
+        {
+          "key": "B",
+          "text": "To prevent infinite recursion when two notes mutually embed each other.",
+          "is_correct": true,
+          "explanation": "Tracking active note IDs detects cycles like A -> B -> A and stops expansion safely."
+        },
+        {
+          "key": "C",
+          "text": "To reorder YAML frontmatter keys alphabetically.",
+          "is_correct": false,
+          "explanation": "Frontmatter serialization is independent of note embedding."
+        },
+        {
+          "key": "D",
+          "text": "To convert SVG diagrams into PNG images.",
+          "is_correct": false,
+          "explanation": "Diagrams remain vector graphics and are unrelated to transclusion cycle guards."
+        }
+      ],
+      "correct_key": "B",
+      "overall_explanation": "A cycle guard and bounded expansion budget prevent mutual embeds from exhausting stack space or CPU time.",
+      "tooltips": {
+        "Transclusion": "Including a note or section inline inside another note via ![[target]]."
+      },
+      "highlighted": true
+    },
+    {
+      "id": "demo-systems-s2-q001",
+      "section_id": "s2",
+      "domain_name": "Bundles, Security & Unicode",
+      "stem": "During streaming verification of a signed .noesis bundle, which check prevents an attacker from replacing an update with an older validly signed archive?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Strict monotonic version_code enforcement against the installed version.",
+          "is_correct": true,
+          "explanation": "Rejecting any manifest whose version_code is less than or equal to the locally installed version blocks rollback attacks."
+        },
+        {
+          "key": "B",
+          "text": "Checking that the archive file extension ends with .noesis.",
+          "is_correct": false,
+          "explanation": "An older signed archive still carries a valid .noesis extension."
+        },
+        {
+          "key": "C",
+          "text": "Verifying only the ZIP CRC-32 checksums.",
+          "is_correct": false,
+          "explanation": "CRC-32 is neither cryptographic nor rollback-aware."
+        },
+        {
+          "key": "D",
+          "text": "Limiting the maximum compression ratio to 100x.",
+          "is_correct": false,
+          "explanation": "Compression ratio limits defend against zip bombs, not downgrade replays."
+        }
+      ],
+      "correct_key": "A",
+      "overall_explanation": "Ed25519 proves authenticity, SHA-256 proves entry integrity, and monotonic version_code checks prevent rollback to stale signed bundles.",
+      "tooltips": {
+        "Ed25519": "High-speed Edwards-curve digital signature scheme producing 64-byte signatures."
+      },
+      "highlighted": true
+    },
+    {
+      "id": "demo-systems-s2-q002",
+      "section_id": "s2",
+      "domain_name": "Bundles, Security & Unicode",
+      "stem": "Why does Turkish-aware full-text indexing maintain both a diacritic-preserving channel and an ASCII-folded channel?",
+      "options": [
+        {
+          "key": "A",
+          "text": "To rank exact Turkish matches higher while still matching diacritic-free queries like 'isik' against 'Işık'.",
+          "is_correct": true,
+          "explanation": "Exact Turkish matches receive higher weight while the ASCII-folded channel preserves recall for keyboard layouts without diacritics."
+        },
+        {
+          "key": "B",
+          "text": "Because UTF-8 cannot encode Turkish characters in JSON files.",
+          "is_correct": false,
+          "explanation": "UTF-8 natively encodes all Unicode characters including Turkish letters."
+        },
+        {
+          "key": "C",
+          "text": "To double the size of static HTML pages for browser caching.",
+          "is_correct": false,
+          "explanation": "Dual-channel normalization improves search precision and recall, not cache size."
+        },
+        {
+          "key": "D",
+          "text": "Because SQLite FTS5 rejects ASCII characters.",
+          "is_correct": false,
+          "explanation": "SQLite FTS5 natively indexes ASCII and UTF-8 tokens."
+        }
+      ],
+      "correct_key": "A",
+      "overall_explanation": "Separating Turkish-cased tokens (İ -> i, I -> ı) from ASCII-folded tokens gives exact matches top priority without dropping accent-free queries.",
+      "tooltips": {
+        "NFC": "Unicode Normalization Form C, which composes canonical character sequences into precomposed code points."
+      },
+      "highlighted": false
+    }
+  ],
+  "simulation": {
+    "total_questions": 5,
+    "core_question_count": 3,
+    "core_section_ids": ["s1"],
+    "advanced_section_ids": ["s2"]
+  },
+  "source_schema": "schema-a"
+}

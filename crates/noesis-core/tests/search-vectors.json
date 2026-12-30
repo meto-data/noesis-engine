@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "normalization_cases": [
+    { "input": "I", "turkish": "ı", "ascii": "i" },
+    { "input": "ı", "turkish": "ı", "ascii": "i" },
+    { "input": "İ", "turkish": "i", "ascii": "i" },
+    { "input": "i", "turkish": "i", "ascii": "i" },
+    { "input": "I\u0307STANBUL", "turkish": "istanbul", "ascii": "istanbul" },
+    { "input": "IŞIK", "turkish": "ışık", "ascii": "isik" },
+    { "input": "ISIK", "turkish": "ısık", "ascii": "isik" },
+    { "input": "ÇĞÖŞÜ çğöşü", "turkish": "çğöşü çğöşü", "ascii": "cgosu cgosu" },
+    { "input": "Hukuk'un Temel-Kavramları (2026)!", "turkish": "hukuk un temel kavramları 2026", "ascii": "hukuk un temel kavramlari 2026" },
+    { "input": "Kâr & İcbar", "turkish": "kâr icbar", "ascii": "kar icbar" }
+  ],
+  "query_expression_cases": [
+    {
+      "raw_query": "Hukuk Düz",
+      "prefix_last": true,
+      "expected_tr": "hukuk düz*",
+      "expected_ascii": "hukuk duz*"
+    },
+    {
+      "raw_query": "IŞIK",
+      "prefix_last": false,
+      "expected_tr": "ışık",
+      "expected_ascii": "isik"
+    },
+    {
+      "raw_query": "\"OR\" -- DROP TABLE; a",
+      "prefix_last": true,
+      "expected_tr": "or drop table a",
+      "expected_ascii": "or drop table a"
+    }
+  ],
+  "ranking_corpus": [
+    {
+      "note_id": "doc-concept-isik",
+      "title": "Işık",
+      "body": "Optik fizikte elektromanyetik dalga.",
+      "is_concept": true
+    },
+    {
+      "note_id": "doc-note-isik",
+      "title": "Işık",
+      "body": "Ders notu özeti.",
+      "is_concept": false
+    },
+    {
+      "note_id": "doc-ascii-isik",
+      "title": "isik",
+      "body": "ASCII yazılmış başlık.",
+      "is_concept": false
+    },
+    {
+      "note_id": "doc-body-hukuk",
+      "title": "Ders 1",
+      "body": "Hukukun temel kavramları ve hukuksal yaptırım.",
+      "is_concept": false
+    },
+    {
+      "note_id": "doc-title-hukuk",
+      "title": "Hukuk Düzeni",
+      "body": "Toplumsal kurallar bütünü.",
+      "is_concept": false
+    }
+  ],
+  "ranking_cases": [
+    {
+      "name": "turkish_exact_beats_ascii_and_concept_boosts_tie",
+      "query": {
+        "raw_query": "IŞIK",
+        "limit": 10,
+        "offset": 0,
+        "prefix_last_token": false
+      },
+      "expected_order": [
+        "doc-concept-isik",
+        "doc-note-isik",
+        "doc-ascii-isik"
+      ]
+    },
+    {
+      "name": "ascii_query_finds_turkish_via_fold_with_concept_priority",
+      "query": {
+        "raw_query": "isik",
+        "limit": 10,
+        "offset": 0,
+        "prefix_last_token": false
+      },
+      "expected_order": [
+        "doc-concept-isik",
+        "doc-ascii-isik",
+        "doc-note-isik"
+      ]
+    },
+    {
+      "name": "prefix_matches_agglutinative_turkish",
+      "query": {
+        "raw_query": "hukuk",
+        "limit": 10,
+        "offset": 0,
+        "prefix_last_token": true
+      },
+      "expected_order": [
+        "doc-title-hukuk",
+        "doc-body-hukuk"
+      ]
+    }
+  ]
+}
