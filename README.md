@@ -83,7 +83,13 @@ noesis verify --bundle ./demo.noesis --public-key ./public-key.json
 
 Measured with the reproducible harness in `bench/generate_corpus.py`, `bench/run_benchmark.sh`, and `bench/render_charts.py` comparing **Noesis 0.1.0** against **Quartz 4.5.1** (Node v26.11.1, 12-thread Linux, median of 3 cold runs, `os.wait4` `ru_maxrss`):
 
-![Noesis vs Quartz Scaling Benchmarks](docs/assets/benchmark-scaling-en.svg)
+![Cold Full Build Time Scaling](docs/assets/benchmark-cold-build-en.svg)
+
+![Incremental No-Op Build Scaling](docs/assets/benchmark-incremental-en.svg)
+
+![Cold Peak Memory RSS Scaling](docs/assets/benchmark-memory-en.svg)
+
+![Toolchain Footprint and Output Efficiency](docs/assets/benchmark-footprint-en.svg)
 
 - **62x-189x faster** cold builds and **832x-1,258x faster** incremental no-op rebuilds as vault size scales from 100 to 1,500 notes.
 - **15.7x-29.0x lower** peak memory consumption (staying under `100 MiB` at 1,500 notes while Quartz exceeds `1.5 GiB`).

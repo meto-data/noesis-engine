@@ -20,7 +20,13 @@ Each synthetic note includes YAML frontmatter, `[[wikilinks]]`, `#heading` links
 
 Measured on a 12-thread Linux workstation (`nice -n 15`, median of 3 cold runs, `os.wait4` `ru_maxrss`) comparing **Noesis 0.1.0** against **Quartz 4.5.1** on Node `v26.11.1`:
 
-![Noesis vs Quartz Scaling Benchmarks](../assets/benchmark-scaling-en.svg)
+![Cold Full Build Time Scaling](../assets/benchmark-cold-build-en.svg)
+
+![Incremental No-Op Build Scaling](../assets/benchmark-incremental-en.svg)
+
+![Cold Peak Memory RSS Scaling](../assets/benchmark-memory-en.svg)
+
+![Toolchain Footprint and Output Efficiency](../assets/benchmark-footprint-en.svg)
 
 <details>
 <summary>Show raw measured values (100 / 500 / 1,500 notes)</summary>

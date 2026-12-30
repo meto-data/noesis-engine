@@ -20,7 +20,13 @@ python3 bench/generate_corpus.py --count 500 --out /tmp/noesis-bench-500
 
 Ölçümler 12 iş parçacıklı Linux ortamında (`nice -n 15`, 3 soğuk çalıştırmanın medyanı, `os.wait4` `ru_maxrss`) **Noesis 0.1.0** ile **Quartz 4.5.1** (Node `v26.11.1`) arasında yapıldı:
 
-![Noesis ve Quartz Ölçekleme Grafiği](../assets/benchmark-scaling-tr.svg)
+![Soğuk Tam Derleme Ölçeklemesi](../assets/benchmark-cold-build-tr.svg)
+
+![Artımlı No-op Derleme Ölçeklemesi](../assets/benchmark-incremental-tr.svg)
+
+![Soğuk Tepe Bellek RSS Ölçeklemesi](../assets/benchmark-memory-tr.svg)
+
+![Araç Seti Ayak İzi ve Çıktı Verimliliği](../assets/benchmark-footprint-tr.svg)
 
 <details>
 <summary>Ham ölçüm değerlerini göster (100 / 500 / 1.500 not)</summary>

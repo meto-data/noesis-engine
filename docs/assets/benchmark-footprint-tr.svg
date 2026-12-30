@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 412" width="880" height="412" role="img" aria-label="Araç Seti Ayak İzi ve Çıktı Verimliliği">
+<defs>
+  <linearGradient id="atmBg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#F2F7FC"/>
+    <stop offset="55%" stop-color="#E8F1FA"/>
+    <stop offset="100%" stop-color="#DFECF8"/>
+  </linearGradient>
+  <radialGradient id="iceGlow" cx="14%" cy="10%" r="60%">
+    <stop offset="0%" stop-color="#7CC4FA" stop-opacity="0.28"/>
+    <stop offset="100%" stop-color="#7CC4FA" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="glassCard" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+    <stop offset="100%" stop-color="#F5F9FF" stop-opacity="0.78"/>
+  </linearGradient>
+  <linearGradient id="glassRim" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+    <stop offset="100%" stop-color="#B8D0EA" stop-opacity="0.85"/>
+  </linearGradient>
+  <linearGradient id="gradQuartz" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#D43B52" stop-opacity="0.20"/>
+    <stop offset="100%" stop-color="#D43B52" stop-opacity="0.02"/>
+  </linearGradient>
+  <linearGradient id="gradNoesis" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#2282DB" stop-opacity="0.26"/>
+    <stop offset="100%" stop-color="#2282DB" stop-opacity="0.03"/>
+  </linearGradient>
+  <linearGradient id="navyBar" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#102F52"/>
+    <stop offset="100%" stop-color="#257CD4"/>
+  </linearGradient>
+  <linearGradient id="roseBar" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0%" stop-color="#C83349"/>
+    <stop offset="100%" stop-color="#E46578"/>
+  </linearGradient>
+  <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
+    <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#102F52" flood-opacity="0.08"/>
+  </filter>
+  <style>
+    text { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
+  </style>
+</defs>
+<rect x="0" y="0" width="880" height="412" rx="26" fill="url(#atmBg)"/>
+<rect x="0" y="0" width="880" height="412" rx="26" fill="url(#iceGlow)"/>
+<rect x="16" y="16" width="848" height="380" rx="22" fill="url(#glassCard)" stroke="url(#glassRim)" stroke-width="1.5" filter="url(#cardShadow)"/>
+<text x="38" y="50" fill="#0E2440" font-size="18.5" font-weight="800" letter-spacing="-0.25">Araç Seti Ayak İzi ve Çıktı Verimliliği</text>
+<text x="38" y="70" fill="#4B627D" font-size="11.8" font-weight="500">Tek yerel ikili, node_modules boyutu ve not başına büyüme (düşük daha iyi)</text>
+<rect x="645.2" y="30" width="200.8" height="28" rx="14" fill="#ECFBF6" stroke="#8AD6C4" stroke-width="1.2"/>
+<text x="745.6" y="48.5" text-anchor="middle" fill="#0B6658" font-size="11.5" font-weight="700">Sıfır dış çalışma zamanı</text>
+<rect x="38" y="84" width="12" height="12" rx="4" fill="url(#navyBar)"/>
+<text x="56" y="94.5" fill="#0E2440" font-size="11.8" font-weight="600">Noesis 0.1.0 (Tek Rust ikilisi)</text>
+<rect x="278" y="84" width="12" height="12" rx="4" fill="url(#roseBar)"/>
+<text x="296" y="94.5" fill="#0E2440" font-size="11.8" font-weight="600">Quartz 4.5.1 (Node v26.11.1)</text>
+<rect x="38.0" y="114.0" width="804.0" height="78.0" rx="16" fill="#EFF5FC" fill-opacity="0.72" stroke="#D1E2F4" stroke-width="1.1"/>
+<text x="56.0" y="136.0" fill="#0E2440" font-size="12.5" font-weight="700">Disk ayak izi (tek ikili vs node_modules)</text>
+<rect x="766.0" y="122.0" width="60.0" height="22" rx="11" fill="#FFFFFF" stroke="#85C2F7" stroke-width="1.2"/>
+<text x="796.0" y="137.0" text-anchor="middle" fill="#102F52" font-size="11.2" font-weight="800">50,1x</text>
+<rect x="56.0" y="147.0" width="576.0" height="14" rx="7" fill="#DCE8F6"/>
+<rect x="56.0" y="147.0" width="576.0" height="14" rx="7" fill="url(#roseBar)"/>
+<text x="646.0" y="158.5" fill="#A31D2D" font-size="11.8" font-weight="700">Quartz: 339,8 MiB</text>
+<rect x="56.0" y="167.0" width="576.0" height="14" rx="7" fill="#DCE8F6"/>
+<rect x="56.0" y="167.0" width="11.5" height="14" rx="7" fill="url(#navyBar)"/>
+<text x="646.0" y="178.5" fill="#102F52" font-size="11.8" font-weight="800">Noesis: 6,78 MiB</text>
+<rect x="38.0" y="204.0" width="804.0" height="78.0" rx="16" fill="#EFF5FC" fill-opacity="0.72" stroke="#D1E2F4" stroke-width="1.1"/>
+<text x="56.0" y="226.0" fill="#0E2440" font-size="12.5" font-weight="700">+1.400 notta çıktı artışı (100&#x27;den 1.500&#x27;e)</text>
+<rect x="766.0" y="212.0" width="60.0" height="22" rx="11" fill="#FFFFFF" stroke="#85C2F7" stroke-width="1.2"/>
+<text x="796.0" y="227.0" text-anchor="middle" fill="#102F52" font-size="11.2" font-weight="800">4,2x</text>
+<rect x="56.0" y="237.0" width="576.0" height="14" rx="7" fill="#DCE8F6"/>
+<rect x="56.0" y="237.0" width="576.0" height="14" rx="7" fill="url(#roseBar)"/>
+<text x="646.0" y="248.5" fill="#A31D2D" font-size="11.8" font-weight="700">Quartz: 146,1 MiB</text>
+<rect x="56.0" y="257.0" width="576.0" height="14" rx="7" fill="#DCE8F6"/>
+<rect x="56.0" y="257.0" width="136.6" height="14" rx="7" fill="url(#navyBar)"/>
+<text x="646.0" y="268.5" fill="#102F52" font-size="11.8" font-weight="800">Noesis: 34,7 MiB</text>
+<rect x="38.0" y="294.0" width="804.0" height="78.0" rx="16" fill="#EFF5FC" fill-opacity="0.72" stroke="#D1E2F4" stroke-width="1.1"/>
+<text x="56.0" y="316.0" fill="#0E2440" font-size="12.5" font-weight="700">1.500 notta artımlı no-op tepe RSS</text>
+<rect x="766.0" y="302.0" width="60.0" height="22" rx="11" fill="#FFFFFF" stroke="#85C2F7" stroke-width="1.2"/>
+<text x="796.0" y="317.0" text-anchor="middle" fill="#102F52" font-size="11.2" font-weight="800">139x</text>
+<rect x="56.0" y="327.0" width="576.0" height="14" rx="7" fill="#DCE8F6"/>
+<rect x="56.0" y="327.0" width="576.0" height="14" rx="7" fill="url(#roseBar)"/>
+<text x="646.0" y="338.5" fill="#A31D2D" font-size="11.8" font-weight="700">Quartz: 1.644,6 MiB</text>
+<rect x="56.0" y="347.0" width="576.0" height="14" rx="7" fill="#DCE8F6"/>
+<rect x="56.0" y="347.0" width="10.0" height="14" rx="7" fill="url(#navyBar)"/>
+<text x="646.0" y="358.5" fill="#102F52" font-size="11.8" font-weight="800">Noesis: 11,8 MiB</text>
+</svg>

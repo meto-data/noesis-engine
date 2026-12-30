@@ -89,7 +89,13 @@ noesis verify --bundle ./demo.noesis --public-key ./public-key.json
 
 `bench/generate_corpus.py`, `bench/run_benchmark.sh` ve `bench/render_charts.py` betikleriyle 12 iş parçacıklı Linux makinede (3 soğuk çalıştırmanın medyanı, `os.wait4` `ru_maxrss`) **Noesis 0.1.0** ile **Quartz 4.5.1** (Node v26.11.1) ölçüldü:
 
-![Noesis ve Quartz Ölçekleme Grafiği](docs/assets/benchmark-scaling-tr.svg)
+![Soğuk Tam Derleme Ölçeklemesi](docs/assets/benchmark-cold-build-tr.svg)
+
+![Artımlı No-op Derleme Ölçeklemesi](docs/assets/benchmark-incremental-tr.svg)
+
+![Soğuk Tepe Bellek RSS Ölçeklemesi](docs/assets/benchmark-memory-tr.svg)
+
+![Araç Seti Ayak İzi ve Çıktı Verimliliği](docs/assets/benchmark-footprint-tr.svg)
 
 - Kasa 100 nottan 1.500 nota büyürken soğuk derlemede 62-189 kat, artımlı no-op derlemede 832-1.258 kat daha hızlı çalışır.
 - Tepe bellek kullanımında 15,7-29,0 kat daha az RAM tüketir; 1.500 notta Quartz 1,5 GiB sınırını aşarken Noesis 100 MiB altında kalır.
